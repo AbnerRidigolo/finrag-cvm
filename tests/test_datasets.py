@@ -121,3 +121,16 @@ def test_acentos_preservados(tmp_path):
     arquivo = tmp_path / "hard.jsonl"
     arquivo.write_text(_linha(question=pergunta) + "\n", encoding="utf-8")
     assert load_cases(arquivo)[0].question == pergunta
+
+
+def test_separadores_unicode_dentro_da_string_nao_quebram_a_linha(tmp_path):
+    # Texto colado de PDF ou Word traz U+2028 e U+0085 crus (ensure_ascii=False). Para o
+    # JSONL, só "\n" separa casos.
+    caso = {**VALIDO, "question": "Qual foi a margem EBITDA\u0085no 2T24?"}
+    arquivo = tmp_path / "hard.jsonl"
+    linhas = [json.dumps(caso, ensure_ascii=False), json.dumps({**VALIDO, "id": "hard-002"})]
+    arquivo.write_text("\r\n".join(linhas) + "\r\n", encoding="utf-8", newline="")
+    assert validate_path(arquivo) == []
+    assert load_cases(arquivo)[0].question == caso["question"]
+    (tmp_path / "b.jsonl").write_text("{\n", encoding="utf-8")
+    assert validate_path(tmp_path / "b.jsonl")[0].startswith("b.jsonl:1: JSON inválido")

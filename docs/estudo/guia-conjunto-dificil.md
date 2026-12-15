@@ -35,10 +35,7 @@ A pergunta pede um fato que está escrito num único trecho, mas com outras pala
 Exemplo ilustrativo (corpus fictício):
 
 ```json
-{"id": "exemplo-parafrase", "dataset": "hard", "persona": "assessor", "category": "parafrase",
- "question": "Quanto o FIDC de crédito para PMEs cobra por ano para ser administrado?",
- "expected": {"resposta": "1,2% ao ano sobre o patrimônio líquido", "fontes": ["regulamento_fundo_exemplo_alpha.txt"]},
- "origin": "humano", "author": "abner", "created": "2026-12-15"}
+{"id": "exemplo-parafrase", "dataset": "hard", "persona": "assessor", "category": "parafrase", "question": "Quanto o FIDC de crédito para PMEs cobra por ano para ser administrado?", "expected": {"resposta": "1,2% ao ano sobre o patrimônio líquido", "fontes": ["regulamento_fundo_exemplo_alpha.txt"]}, "origin": "humano", "author": "abner", "created": "2026-12-15"}
 ```
 
 `expected`: `resposta` (o fato, curto) e `fontes` (os documentos onde ele está).

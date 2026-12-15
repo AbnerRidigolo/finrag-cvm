@@ -59,47 +59,99 @@ def test_entrypoint_e_posix_com_lf():
 SH = shutil.which("sh")
 
 
-def _roda_entrypoint(tmp_path: Path, chroma: Path) -> list[str]:
-    """Roda o entrypoint com python e uvicorn falsos que só registram a chamada."""
+def _roda_entrypoint(
+    tmp_path: Path, chroma: Path, extra_env: dict[str, str] | None = None, check: bool = True
+) -> list[str]:
+    """Roda o entrypoint com python e uvicorn falsos que só registram a chamada.
+
+    Com `FALHA_INDEX=1` no ambiente, o python falso sai com 1, como uma indexação que quebra.
+    """
     bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
+    bin_dir.mkdir(exist_ok=True)
     log = tmp_path / "chamadas.log"
-    for prog in ("python", "uvicorn"):
+    corpo = {
+        "python": 'echo "python $*" >> "$LOG"\n[ "$FALHA_INDEX" = 1 ] && exit 1\nexit 0\n',
+        "uvicorn": 'echo "uvicorn $*" >> "$LOG"\n',
+    }
+    for prog, cmd in corpo.items():
         stub = bin_dir / prog
-        stub.write_bytes(f'#!/bin/sh\necho "{prog} $*" >> "$LOG"\n'.encode())
+        stub.write_bytes(f"#!/bin/sh\n{cmd}".encode())
         stub.chmod(0o755)
     env = {
         **os.environ,
         "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
         "LOG": str(log),
         "CHROMA_PATH": str(chroma),
+        **(extra_env or {}),
     }
+    for var in ("EMBEDDING_PROVIDER", "EMBEDDING_MODEL"):
+        if extra_env is None or var not in extra_env:
+            env.pop(var, None)
     script = ENTRYPOINT.read_bytes().decode("utf-8")
-    subprocess.run([SH, "-c", script], env=env, check=True, cwd=tmp_path)
-    return log.read_text(encoding="utf-8").splitlines()
+    subprocess.run([SH, "-c", script], env=env, check=check, cwd=tmp_path)
+    return log.read_text(encoding="utf-8").splitlines() if log.exists() else []
 
 
-@pytest.mark.skipif(SH is None, reason="sem shell POSIX")
+INDEX = "python -m finrag.pipeline index data/sample/docs"
+UVICORN = "uvicorn finrag.api:app --host 0.0.0.0 --port 8000"
+MARCADOR = ".finrag-indexed"
+needs_sh = pytest.mark.skipif(SH is None, reason="sem shell POSIX")
+
+
+@needs_sh
 def test_entrypoint_indexa_quando_o_chroma_esta_vazio(tmp_path):
     chroma = tmp_path / "chroma"
     chroma.mkdir()
-    chamadas = _roda_entrypoint(tmp_path, chroma)
-    assert chamadas == [
-        "python -m finrag.pipeline index data/sample/docs",
-        "uvicorn finrag.api:app --host 0.0.0.0 --port 8000",
-    ]
+    assert _roda_entrypoint(tmp_path, chroma) == [INDEX, UVICORN]
+    # O marcador registra com que embeddings o índice foi feito (padrões do config.py).
+    marcador = (chroma / MARCADOR).read_text(encoding="utf-8").strip()
+    assert marcador == "hashing:text-embedding-3-small"
 
 
-@pytest.mark.skipif(SH is None, reason="sem shell POSIX")
+@needs_sh
 def test_entrypoint_indexa_quando_o_chroma_nao_existe(tmp_path):
     chamadas = _roda_entrypoint(tmp_path, tmp_path / "nao-existe")
-    assert chamadas[0] == "python -m finrag.pipeline index data/sample/docs"
+    assert chamadas == [INDEX, UVICORN]
 
 
-@pytest.mark.skipif(SH is None, reason="sem shell POSIX")
-def test_entrypoint_nao_reindexa_um_chroma_existente(tmp_path):
+@needs_sh
+def test_entrypoint_nao_reindexa_com_marcador_da_mesma_config(tmp_path):
     chroma = tmp_path / "chroma"
     chroma.mkdir()
     (chroma / "chroma.sqlite3").write_bytes(b"x")
-    chamadas = _roda_entrypoint(tmp_path, chroma)
-    assert chamadas == ["uvicorn finrag.api:app --host 0.0.0.0 --port 8000"]
+    (chroma / MARCADOR).write_text("hashing:text-embedding-3-small\n", encoding="utf-8")
+    assert _roda_entrypoint(tmp_path, chroma) == [UVICORN]
+    assert (chroma / "chroma.sqlite3").exists()
+
+
+@needs_sh
+def test_entrypoint_reindexa_indice_parcial_sem_marcador(tmp_path):
+    # Uma indexação que quebrou no meio deixa o sqlite mas não o marcador.
+    chroma = tmp_path / "chroma"
+    chroma.mkdir()
+    (chroma / "chroma.sqlite3").write_bytes(b"parcial")
+    assert _roda_entrypoint(tmp_path, chroma) == [INDEX, UVICORN]
+    assert not (chroma / "chroma.sqlite3").exists()
+    assert (chroma / MARCADOR).exists()
+
+
+@needs_sh
+def test_entrypoint_reindexa_quando_o_provedor_muda(tmp_path):
+    chroma = tmp_path / "chroma"
+    chroma.mkdir()
+    (chroma / "velho.bin").write_bytes(b"512 dimensoes")
+    (chroma / MARCADOR).write_text("hashing:text-embedding-3-small\n", encoding="utf-8")
+    env = {"EMBEDDING_PROVIDER": "openai", "EMBEDDING_MODEL": "text-embedding-3-small"}
+    assert _roda_entrypoint(tmp_path, chroma, env) == [INDEX, UVICORN]
+    assert not (chroma / "velho.bin").exists()
+    marcador = (chroma / MARCADOR).read_text(encoding="utf-8").strip()
+    assert marcador == "openai:text-embedding-3-small"
+
+
+@needs_sh
+def test_entrypoint_falha_sem_marcador_quando_a_indexacao_quebra(tmp_path):
+    chroma = tmp_path / "chroma"
+    chroma.mkdir()
+    chamadas = _roda_entrypoint(tmp_path, chroma, {"FALHA_INDEX": "1"}, check=False)
+    assert chamadas == [INDEX]  # não sobe a API sobre um índice quebrado
+    assert not (chroma / MARCADOR).exists()

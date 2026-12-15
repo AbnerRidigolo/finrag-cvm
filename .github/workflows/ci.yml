@@ -38,9 +38,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # O binário direto, e não a gitleaks-action: em push e pull_request a action só varre
+      # --first-parent --no-merges, o que deixa de fora os commits que entram por merge das
+      # faixas. Aqui é todo o histórico, sempre (NFR-09). Imagem fixada por digest.
+      - name: gitleaks sobre todo o histórico (NFR-09)
+        run: |
+          docker run --rm -v "$PWD:/repo" --entrypoint sh \
+            zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
+            -c 'git config --global --add safe.directory /repo && gitleaks git /repo --redact --no-banner --exit-code 1'
 
   compose-smoke:
     runs-on: ubuntu-latest
@@ -49,6 +54,7 @@ jobs:
       - name: Configuração dos perfis
         run: |
           docker compose --profile core config -q
+          docker compose --profile obs config -q
           docker compose --profile full config -q
       - name: Sobe o perfil core sem .env e sem chave (NFR-01, INF-01)
         run: |
@@ -58,7 +64,7 @@ jobs:
         run: |
           curl -sf -X POST localhost:8000/ask -H 'Content-Type: application/json' \
             -d '{"question":"Qual é a taxa de administração do Fundo Exemplo Alpha?"}' \
-            | python3 -c "import json,sys; r=json.load(sys.stdin); assert r['sources'] and '1,2%' in r['answer'], r; print('ok')"
+            | python3 -c "import json,sys; r=json.load(sys.stdin); assert r['sources'] and '1,2%' in r['answer'] and 'usage' in r, r; print('ok')"
       - name: Logs da API
         if: failure()
         run: docker compose --profile core logs api

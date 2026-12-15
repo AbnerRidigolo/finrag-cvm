@@ -110,7 +110,10 @@ def _scan(path: Path) -> tuple[list[EvalCase], list[str]]:
         except (OSError, UnicodeDecodeError) as exc:
             erros.append(f"{arquivo.name}:0: não foi possível ler o arquivo ({exc})")
             continue
-        for numero, linha in enumerate(texto.splitlines(), 1):
+        # split("\n") e não splitlines(): este quebraria em U+2028, U+0085 e afins, que
+        # aparecem crus dentro das strings quando o JSON é gravado com ensure_ascii=False.
+        for numero, linha in enumerate(texto.split("\n"), 1):
+            linha = linha.removesuffix("\r")
             if not linha.strip():
                 continue
             label = f"{arquivo.name}:{numero}"

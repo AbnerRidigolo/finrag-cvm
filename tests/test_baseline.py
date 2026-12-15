@@ -90,3 +90,24 @@ def test_cli_verify_sai_com_1_quando_diverge(tmp_path, capsys):
     (baselines / "v0.3" / "retrieval.md").write_text("alterado\n", encoding="utf-8")
     assert main(["verify", *common]) == 1
     assert "retrieval.md: hash diferente do manifesto" in capsys.readouterr().out
+
+
+def test_verify_aponta_arquivo_extra(tmp_path):
+    _freeze(tmp_path)
+    (tmp_path / "baselines" / "v0.3" / "novo.md").write_text("x", encoding="utf-8")
+    assert verify_baseline(tmp_path / "baselines", "v0.3") == ["novo.md: arquivo fora do manifesto"]
+
+
+def test_cli_verify_com_manifesto_corrompido_sem_traceback(tmp_path, capsys):
+    _freeze(tmp_path)
+    (tmp_path / "baselines" / "v0.3" / "manifest.json").write_text("{", encoding="utf-8")
+    code = main(["verify", "--version", "v0.3", "--baselines-dir", str(tmp_path / "baselines")])
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "manifest.json inválido" in err and "Traceback" not in err
+
+
+def test_config_preserva_zeros_a_esquerda():
+    from finrag.eval.baseline import _parse_config
+
+    assert _parse_config(["commit=0123", "n=43"]) == {"commit": "0123", "n": 43}

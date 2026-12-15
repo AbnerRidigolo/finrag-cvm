@@ -30,11 +30,11 @@ Paráfrase dos trechos de *Engenharia de IA* (Chip Huyen) que sustentam a fase. 
 - `core`: só a API. Sobe sem `.env` (`env_file` com `required: false`) e com os padrões offline: `LLM_PROVIDER=extractive`, `EMBEDDING_PROVIDER=hashing`, `RERANKER=none`, `GRAPH_ENABLED=false`.
 - `obs`: API, Prometheus e Grafana.
 - `full`: tudo, mais o Neo4j. A dependência da API no Neo4j é `required: false`, para o `core` subir sem ele.
-- O script de entrada indexa `data/sample/docs` quando o índice está vazio, então a primeira pergunta já tem o que buscar.
+- O script de entrada indexa `data/sample/docs` quando o índice está vazio, parcial ou foi feito com outros embeddings (um marcador gravado só ao fim da indexação guarda o provedor e o modelo), então a primeira pergunta já tem o que buscar e trocar de provedor não deixa um índice de dimensão errada.
 - Todas as portas são publicadas só em `127.0.0.1`.
 - O perfil `data` entra na Fase 2 e o Redis entra no `core` na Fase 7.
 
-**CI** (`.github/workflows/ci.yml`): `ruff`, `pytest`, verificação da baseline, validação dos conjuntos, gitleaks sobre todo o histórico e um smoke test que sobe o `core` sem `.env` e faz um `POST /ask`.
+**CI** (`.github/workflows/ci.yml`): `ruff`, `pytest`, verificação da baseline, validação dos conjuntos, gitleaks sobre todo o histórico (o binário direto, porque a action só varre a primeira linha de pais e pularia os commits que entram por merge) e um smoke test que sobe o `core` sem `.env` e faz um `POST /ask`.
 
 **ADRs e guias** (`docs/adr/`, `docs/estudo/`). `tests/test_docs.py` confere as seções obrigatórias, a numeração sequencial dos ADRs, os requisitos citados e a linha de `Status` da sessão de explicação.
 

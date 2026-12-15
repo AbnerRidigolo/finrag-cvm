@@ -24,7 +24,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 RESULTS_DIR = Path("data/eval/results")
 BASELINES_DIR = Path("data/eval/baselines")
@@ -96,7 +96,10 @@ def load_baseline(dest_root: Path, version: str) -> Manifest:
     path = dest_root / version / MANIFEST
     if not path.is_file():
         raise FileNotFoundError(f"A baseline {version} não existe: {path} não encontrado.")
-    return Manifest.model_validate_json(path.read_text(encoding="utf-8-sig"))
+    try:
+        return Manifest.model_validate_json(path.read_text(encoding="utf-8-sig"))
+    except ValidationError as exc:
+        raise ValueError(f"{path.name} inválido em {path.parent}: {exc}") from exc
 
 
 def verify_baseline(dest_root: Path, version: str) -> list[str]:
@@ -109,6 +112,13 @@ def verify_baseline(dest_root: Path, version: str) -> list[str]:
             problems.append(f"{entry.path}: arquivo ausente")
         elif _sha256(path) != entry.sha256:
             problems.append(f"{entry.path}: hash diferente do manifesto")
+    # Um arquivo novo dentro da baseline também é alteração depois do congelamento.
+    known = {Path(entry.path).as_posix() for entry in manifest.files} | {MANIFEST}
+    root = dest_root / version
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        rel = path.relative_to(root).as_posix()
+        if rel not in known:
+            problems.append(f"{rel}: arquivo fora do manifesto")
     return problems
 
 
@@ -118,7 +128,8 @@ def _parse_config(pairs: Sequence[str]) -> dict[str, str | int]:
         key, sep, value = pair.partition("=")
         if not sep or not key:
             raise ValueError(f"Configuração inválida '{pair}': use chave=valor.")
-        config[key] = int(value) if value.isdigit() else value
+        # Só vira int o que volta igual como texto: "0123" (um commit curto) fica string.
+        config[key] = int(value) if value.isdigit() and str(int(value)) == value else value
     return config
 
 
@@ -174,4 +185,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Mensagens com acento saem legíveis no Git Bash e em pipes no Windows.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     sys.exit(main())

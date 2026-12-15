@@ -54,7 +54,7 @@ curl -X POST localhost:8000/ask -H "Content-Type: application/json" \
      -d '{"question": "Qual é a taxa de administração do Fundo Exemplo Alpha?"}'
 ```
 
-Na primeira subida, o container indexa o corpus de exemplo (`data/sample/docs`) antes de abrir a API. As subidas seguintes reaproveitam o índice salvo no volume `chroma_data`. Para a pilha completa, com Prometheus, Grafana e Neo4j, use `docker compose --profile full up -d --build`. Para usar o grafo, ponha `GRAPH_ENABLED=true` no `.env`. Para derrubar, use `docker compose --profile full down`.
+Na primeira subida, o container indexa o corpus de exemplo (`data/sample/docs`) antes de abrir a API. As subidas seguintes reaproveitam o índice salvo no volume `chroma_data`. Para a pilha completa, com Prometheus, Grafana e Neo4j, use `docker compose --profile full up -d --build`. Para usar o grafo, ponha `GRAPH_ENABLED=true` no `.env`. Para derrubar, use `docker compose --profile full down`. Se trocar `EMBEDDING_PROVIDER` ou `EMBEDDING_MODEL`, o container percebe e reindexa sozinho; `docker compose --profile full down -v` apaga o índice de vez.
 
 | Perfil | Serviços | Para quê |
 | :-- | :-- | :-- |
