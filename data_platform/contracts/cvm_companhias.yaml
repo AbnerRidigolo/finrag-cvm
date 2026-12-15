@@ -1,0 +1,118 @@
+# Prata das companhias abertas: DFP, ITR, IPE e cadastro (DAT-01, DAT-05, DAT-09).
+# Fontes conferidas em 2026-12-15:
+#   https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_<ANO>.zip   (2010 a 2026)
+#   https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/itr_cia_aberta_<ANO>.zip   (2011 a 2026)
+#   https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/IPE/DADOS/ipe_cia_aberta_<ANO>.zip   (2003 a 2026)
+#   https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv
+# Cada zip anual da DFP e do ITR tem um índice (<doc>_cia_aberta_<ANO>.csv) e um CSV por
+# demonstração e por visão: BPA, BPP, DRE, DRA, DFC_MD, DFC_MI, DVA, DMPL, cada um _con e _ind.
+fonte: cvm_companhias
+versao: 1
+tabelas:
+  documento:
+    # Índice de entregas: <doc>_cia_aberta_<ANO>.csv. Serve para escolher a última versão.
+    caminho: cvm_companhias/documento/data.parquet
+    particao: null
+    chave: [cnpj_cia, doc, dt_refer]
+    colunas:
+      - {nome: cnpj_cia, tipo: string, nulo: false, origem: CNPJ_CIA, regra: digitos14}
+      - {nome: cd_cvm, tipo: int32, nulo: false, origem: CD_CVM, regra: "inteiro; a fonte traz zeros à esquerda"}
+      - {nome: denom_cia, tipo: string, nulo: false, origem: DENOM_CIA}
+      - {nome: doc, tipo: string, nulo: false, origem: CATEG_DOC, regra: "DFP ou ITR"}
+      - {nome: dt_refer, tipo: date32, nulo: false, origem: DT_REFER}
+      - {nome: versao, tipo: int32, nulo: false, origem: VERSAO, regra: "a maior versão por (cnpj_cia, doc, dt_refer); as demais são descartadas (DAT-05)"}
+      - {nome: id_doc, tipo: int64, nulo: false, origem: ID_DOC}
+      - {nome: dt_receb, tipo: date32, nulo: false, origem: DT_RECEB}
+      - {nome: link_doc, tipo: string, nulo: true, origem: LINK_DOC}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+
+  demonstracao:
+    # Formato longo: uma linha por conta. Entram BPA, BPP, DRE, DRA, DFC_MD, DFC_MI e DVA.
+    # A DMPL fica fora: tem a coluna extra COLUNA_DF (uma matriz conta x componente do PL) e
+    # nenhum indicador de DAT-06 precisa dela.
+    caminho: cvm_companhias/demonstracao/data.parquet
+    particao: null
+    chave: [cnpj_cia, doc, dt_refer, demonstracao, consolidado, ordem_exerc, dt_ini_exerc, dt_fim_exerc, cd_conta]
+    colunas:
+      - {nome: cnpj_cia, tipo: string, nulo: false, origem: CNPJ_CIA, regra: digitos14}
+      - {nome: cd_cvm, tipo: int32, nulo: false, origem: CD_CVM}
+      - {nome: doc, tipo: string, nulo: false, origem: null, regra: "DFP ou ITR, do nome do zip"}
+      - {nome: dt_refer, tipo: date32, nulo: false, origem: DT_REFER}
+      - {nome: versao, tipo: int32, nulo: false, origem: VERSAO, regra: "só a última versão por (cnpj_cia, doc, dt_refer)"}
+      - {nome: demonstracao, tipo: string, nulo: false, origem: null, regra: "BPA, BPP, DRE, DRA, DFC_MD, DFC_MI ou DVA, do nome do CSV"}
+      - {nome: consolidado, tipo: bool, nulo: false, origem: null, regra: "true para _con, false para _ind"}
+      - {nome: moeda, tipo: string, nulo: false, origem: MOEDA, regra: "REAL em todas as linhas conferidas"}
+      - {nome: escala, tipo: string, nulo: false, origem: ESCALA_MOEDA, regra: "MIL ou UNIDADE; as duas aparecem no mesmo arquivo"}
+      - {nome: ordem_exerc, tipo: string, nulo: false, origem: ORDEM_EXERC, regra: "ULTIMO ou PENULTIMO, sem acento"}
+      - {nome: dt_ini_exerc, tipo: date32, nulo: true, origem: DT_INI_EXERC, regra: "nulo no BPA e no BPP, que não têm a coluna"}
+      - {nome: dt_fim_exerc, tipo: date32, nulo: false, origem: DT_FIM_EXERC}
+      - {nome: cd_conta, tipo: string, nulo: false, origem: CD_CONTA}
+      - {nome: ds_conta, tipo: string, nulo: false, origem: DS_CONTA}
+      - {nome: vl_conta, tipo: "decimal(38,10)", nulo: false, origem: VL_CONTA, regra: "como publicado, na escala da coluna escala"}
+      - {nome: valor, tipo: "decimal(38,4)", nulo: false, origem: null, regra: "vl_conta em reais: x1000 quando escala = MIL"}
+      - {nome: conta_fixa, tipo: bool, nulo: false, origem: ST_CONTA_FIXA, regra: "S -> true, N -> false"}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+
+  ipe:
+    # Índice do IPE: ipe_cia_aberta_<ANO>.csv. Os PDFs ficam no link (rad.cvm.gov.br), que
+    # responde com content-type text/html mesmo quando o corpo é PDF: o tipo é detectado pelos bytes.
+    caminho: cvm_companhias/ipe/data.parquet
+    particao: null
+    chave: [protocolo_entrega, versao]
+    colunas:
+      - {nome: cnpj_cia, tipo: string, nulo: false, origem: CNPJ_Companhia, regra: "digitos14; a fonte tem 00.000.000/0000-00 para estrangeiras, mantido"}
+      - {nome: nome_cia, tipo: string, nulo: false, origem: Nome_Companhia}
+      - {nome: cd_cvm, tipo: int32, nulo: false, origem: Codigo_CVM}
+      - {nome: data_referencia, tipo: date32, nulo: true, origem: Data_Referencia}
+      - {nome: categoria, tipo: string, nulo: false, origem: Categoria}
+      - {nome: tipo, tipo: string, nulo: true, origem: Tipo}
+      - {nome: especie, tipo: string, nulo: true, origem: Especie}
+      - {nome: assunto, tipo: string, nulo: true, origem: Assunto}
+      - {nome: data_entrega, tipo: date32, nulo: false, origem: Data_Entrega}
+      - {nome: tipo_apresentacao, tipo: string, nulo: true, origem: Tipo_Apresentacao}
+      - {nome: protocolo_entrega, tipo: string, nulo: false, origem: Protocolo_Entrega}
+      - {nome: versao, tipo: int32, nulo: false, origem: Versao}
+      - {nome: link_download, tipo: string, nulo: false, origem: Link_Download}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+
+  ipe_texto:
+    # Texto extraído dos PDFs do IPE das companhias do universo (DAT-09). Uma linha por
+    # documento baixado. Só as categorias de data_platform/config/universo.yaml (ipe.categorias).
+    caminho: cvm_companhias/ipe_texto/data.parquet
+    particao: null
+    chave: [protocolo_entrega, versao]
+    colunas:
+      - {nome: protocolo_entrega, tipo: string, nulo: false, origem: null}
+      - {nome: versao, tipo: int32, nulo: false, origem: null}
+      - {nome: cnpj_cia, tipo: string, nulo: false, origem: null, regra: digitos14}
+      - {nome: categoria, tipo: string, nulo: false, origem: null}
+      - {nome: tipo, tipo: string, nulo: true, origem: null}
+      - {nome: assunto, tipo: string, nulo: true, origem: null}
+      - {nome: data_entrega, tipo: date32, nulo: false, origem: null}
+      - {nome: sha256, tipo: string, nulo: false, origem: null, regra: "hash do arquivo baixado"}
+      - {nome: formato, tipo: string, nulo: false, origem: null, regra: "pdf, html ou outro, detectado pelos bytes"}
+      - {nome: paginas, tipo: int32, nulo: true, origem: null}
+      - {nome: texto, tipo: string, nulo: true, origem: null, regra: "nulo quando a extração falha; status diz por quê"}
+      - {nome: status, tipo: string, nulo: false, origem: null, regra: "ok, sem_texto (PDF escaneado), formato_nao_suportado ou erro_download"}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+
+  companhia:
+    # cad_cia_aberta.csv, filtrado para o universo. Base de dim_companhia.
+    caminho: cvm_companhias/companhia/data.parquet
+    particao: null
+    chave: [cnpj_cia]
+    colunas:
+      - {nome: cnpj_cia, tipo: string, nulo: false, origem: CNPJ_CIA, regra: digitos14}
+      - {nome: cd_cvm, tipo: int32, nulo: false, origem: CD_CVM}
+      - {nome: denom_social, tipo: string, nulo: false, origem: DENOM_SOCIAL}
+      - {nome: denom_comerc, tipo: string, nulo: true, origem: DENOM_COMERC}
+      - {nome: setor_ativ, tipo: string, nulo: true, origem: SETOR_ATIV}
+      - {nome: situacao, tipo: string, nulo: true, origem: SIT}
+      - {nome: categ_reg, tipo: string, nulo: true, origem: CATEG_REG}
+      - {nome: controle_acionario, tipo: string, nulo: true, origem: CONTROLE_ACIONARIO}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
