@@ -1,5 +1,6 @@
 """Envelope de resultado e teto de custo uniforme (EVL-11, NFR-03)."""
 
+import importlib
 import json
 from pathlib import Path
 
@@ -110,8 +111,7 @@ def test_meta_sem_ouro_tem_data_version_nulo(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("nome", PAID_SCRIPTS)
 def test_todo_script_pago_aceita_max_cost(nome):
-    # hard_eval e calibracao chegam nas Tasks 4 e 5.
-    modulo = pytest.importorskip(f"finrag.eval.{nome}")
+    modulo = importlib.import_module(f"finrag.eval.{nome}")
     args = modulo.build_parser().parse_args([*ARGS_MINIMOS[nome], "--max-cost", "0.01"])
     assert args.max_cost == 0.01
 

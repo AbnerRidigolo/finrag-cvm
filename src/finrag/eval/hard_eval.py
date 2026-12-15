@@ -124,6 +124,7 @@ def avaliar(
             "category": case.category,
             "persona": case.persona,
             "question": case.question,
+            "gabarito": gabarito_de(case),
             "answer": answer.answer,
             "route": answer.route,
             "abstained": answer.abstained,
@@ -136,6 +137,8 @@ def avaliar(
             "cobertura_fontes": citacoes["cobertura_fontes"],
             "latency_ms": answer.usage.latency_ms,
             "custo_agente_usd": answer.usage.cost_usd,
+            # O contexto exato que o agente usou: para o juiz, para auditar e para calibrar.
+            "context": answer.context,
         }
         custo_juiz = 0.0
         if judge is not None:
@@ -156,7 +159,6 @@ def avaliar(
                 }
             custo_juiz = veredito["custo_juiz_usd"]
             linha.update(veredito)
-            linha["context"] = answer.context
         budget.add(answer.usage.cost_usd + custo_juiz)
         linhas.append(linha)
         if falhas_seguidas >= MAX_CONSECUTIVE_FAILURES:
