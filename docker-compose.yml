@@ -36,6 +36,14 @@ services:
       NEO4J_URI: bolt://neo4j:7687
     ports:
       - "127.0.0.1:8000:8000"
+    # Saudável só depois que o entrypoint indexou e o uvicorn respondeu: é o que o
+    # `docker compose up --wait` espera (smoke do CI). A imagem slim não tem curl.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
     volumes:
       - chroma_data:/app/.chroma
     depends_on:
