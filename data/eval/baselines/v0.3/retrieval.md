@@ -1,4 +1,4 @@
-Banco vetorial: chroma | embeddings: openai (text-embedding-3-small) | reranker: cross-encoder | 43 perguntas | k=5
+Banco vetorial: chroma | embeddings: openai (text-embedding-3-small) | reranker: cross-encoder | 43 perguntas | k=5 
 
 | Configuração | Hit@1 | Hit@5 | MRR@5 | p50 (ms) | p95 (ms) |
 | :-- | --: | --: | --: | --: | --: |
