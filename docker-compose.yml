@@ -1,11 +1,18 @@
+# Perfis (INF-01, NFR-01). Requer Docker Compose 2.24 ou mais novo (env_file com required).
+#   core: api                                  docker compose --profile core up -d --build
+#   obs:  api, prometheus, grafana             docker compose --profile obs up -d --build
+#   full: api, prometheus, grafana, neo4j      docker compose --profile full up -d --build
+# Sem .env e sem chave de API, a api sobe no modo offline (LLM extrativo, embeddings por
+# hashing) e indexa o corpus de exemplo na primeira subida (scripts/entrypoint.sh).
 services:
   neo4j:
     image: neo4j:5
+    profiles: ["full"]
     environment:
       NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-troque-esta-senha}
     ports:
-      - "7474:7474"
-      - "7687:7687"
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
     volumes:
       - neo4j_data:/data
     healthcheck:
@@ -15,28 +22,48 @@ services:
 
   api:
     build: .
-    env_file: .env
+    profiles: ["core", "obs", "full"]
+    env_file:
+      - path: .env
+        required: false
     environment:
+      # Padrões offline; o .env da raiz sobrescreve (o compose o lê para a interpolação).
+      LLM_PROVIDER: ${LLM_PROVIDER:-extractive}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hashing}
+      RERANKER: ${RERANKER:-none}
+      GRAPH_ENABLED: ${GRAPH_ENABLED:-false}
+      # Fixo: o .env.example aponta para localhost, que dentro do container não é o Neo4j.
       NEO4J_URI: bolt://neo4j:7687
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    # Saudável só depois que o entrypoint indexou e o uvicorn respondeu: é o que o
+    # `docker compose up --wait` espera (smoke do CI). A imagem slim não tem curl.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
     volumes:
-      - ./.chroma:/app/.chroma
+      - chroma_data:/app/.chroma
     depends_on:
       neo4j:
         condition: service_healthy
+        required: false
 
   prometheus:
     image: prom/prometheus:v2.53.0
+    profiles: ["obs", "full"]
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     depends_on:
       - api
 
   grafana:
     image: grafana/grafana:11.1.0
+    profiles: ["obs", "full"]
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
@@ -45,9 +72,10 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
 
 volumes:
   neo4j_data:
+  chroma_data:

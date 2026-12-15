@@ -1,4 +1,4 @@
-.PHONY: install dev lint test index demo api eval up down graph-load download index-real dataset eval-real eval-answers judge-control
+.PHONY: install dev lint test index demo api eval up up-core down baseline-verify validate-sets graph-load download index-real dataset eval-real eval-answers judge-control
 
 install:
 	pip install -e ".[all]"
@@ -26,10 +26,13 @@ api:
 	uvicorn finrag.api:app --reload
 
 up:
-	docker compose up -d --build
+	docker compose --profile full up -d --build
+
+up-core:
+	docker compose --profile core up -d --build
 
 down:
-	docker compose down
+	docker compose --profile full down
 
 graph-load:
 	python -m finrag.pipeline graph-load data/sample/cad_fi_exemplo.csv
@@ -51,3 +54,9 @@ eval-answers:
 
 judge-control:
 	python -m finrag.eval.judge_control data/eval/results/answer_eval.jsonl --max-cost 0.12
+
+baseline-verify: ## Confere os hashes da baseline v0.3 congelada (NFR-04)
+	python -m finrag.eval.baseline verify --version v0.3
+
+validate-sets: ## Valida os conjuntos de data/eval/sets contra o schema EvalCase (EVL-01)
+	python -m finrag.eval.datasets validate data/eval/sets
