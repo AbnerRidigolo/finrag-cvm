@@ -44,7 +44,27 @@ A busca híbrida consulta o ChromaDB (similaridade semântica) e um índice BM25
 
 O modo offline usa embeddings por hashing e um "LLM" extrativo que devolve o trecho mais relevante. Serve para ver o pipeline funcionando; para respostas de verdade, configure um provedor (seção seguinte).
 
-Linux e macOS:
+Com Docker, não precisa de `.env` nem de chave de API (requer Docker Compose 2.24 ou mais novo):
+
+```bash
+git clone https://github.com/AbnerRidigolo/finrag-cvm.git
+cd finrag-cvm
+docker compose --profile core up -d --build   # só a API, no modo offline
+curl -X POST localhost:8000/ask -H "Content-Type: application/json" \
+     -d '{"question": "Qual é a taxa de administração do Fundo Exemplo Alpha?"}'
+```
+
+Na primeira subida, o container indexa o corpus de exemplo (`data/sample/docs`) antes de abrir a API. As subidas seguintes reaproveitam o índice salvo no volume `chroma_data`. Para a pilha completa, com Prometheus, Grafana e Neo4j, use `docker compose --profile full up -d --build`. Para usar o grafo, ponha `GRAPH_ENABLED=true` no `.env`. Para derrubar, use `docker compose --profile full down`.
+
+| Perfil | Serviços | Para quê |
+| :-- | :-- | :-- |
+| `core` | `api` | Perguntas e respostas offline, sem chave e sem `.env` |
+| `obs` | `api`, `prometheus`, `grafana` | Núcleo mais métricas e o dashboard de latência e custo |
+| `full` | `api`, `prometheus`, `grafana`, `neo4j` | Tudo, incluindo o grafo de fundos |
+
+As portas ficam publicadas só em `127.0.0.1`. Um `.env` na raiz, se existir, sobrescreve os padrões offline (`LLM_PROVIDER`, `EMBEDDING_PROVIDER`, `RERANKER`, `GRAPH_ENABLED`) e entrega as chaves de API ao container.
+
+Sem Docker, Linux e macOS:
 
 ```bash
 git clone https://github.com/AbnerRidigolo/finrag-cvm.git
@@ -144,7 +164,7 @@ No `.env`:
 Com Docker (API, Neo4j, Prometheus e Grafana):
 
 ```bash
-make up                  # docker compose up -d --build
+make up                  # docker compose --profile full up -d --build
 make graph-load          # carrega o cadastro de exemplo no grafo
 curl -X POST localhost:8000/ask -H "Content-Type: application/json" \
      -d '{"question": "Quais fundos da gestora Alfa Capital?"}'
