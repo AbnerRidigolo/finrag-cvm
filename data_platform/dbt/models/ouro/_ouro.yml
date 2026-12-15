@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: dim_companhia
+    description: "Companhias do universo: CNPJ, código CVM, nome, setor, plano de contas e tickers."
+    columns:
+      - name: cnpj_cia
+      - name: instituicao_financeira
+        description: "Verdadeiro quando a DRE 3.01 é 'Receitas da Intermediação Financeira' (decisão D2)."
+      - name: tickers
+        description: "Tickers do universo (seed universo_tickers) ou da amostra (universo_ficticio)."
+
+  - name: fato_demonstracao
+    description: >
+      Uma linha por conta, só a última versão; consolidado quando existe, individual quando não.
+      valor está em reais (vl_conta x 1000 quando a escala é MIL).
+    columns:
+      - name: id_linha
+        description: "md5 da chave (companhia, documento, data, demonstração, exercício e conta)."
+      - name: cnpj_cia
+
+  - name: fato_indicador_trimestral
+    description: >
+      Indicadores por companhia e trimestre (trimestre = último dia do trimestre). Contas de
+      fluxo por diferença de acumulados no ano; contas de saldo pelo saldo no fim do período.
+      motivo_nulo junta, separados por ';', os motivos dos nulos: instituicao_financeira,
+      acumulado_anterior_ausente, sem_dfc_indireto, depreciacao_nao_encontrada e
+      janela_roe_incompleta.
+    columns:
+      - name: cnpj_cia
+      - name: trimestre
+      - name: ebitda
+        description: "ebit + abs(depreciacao_amortizacao); nulo sem DFC pelo método indireto e em bancos."
+      - name: roe
+        description: "Lucro dos últimos 4 trimestres / média do PL no início e no fim da janela."
+
+  - name: dim_fundo_classe
+    description: "Classes da Resolução 175 com o fundo e o complemento do cad_fi. Uma linha por CNPJ de classe."
+    columns:
+      - name: cnpj_classe
+
+  - name: fato_cota_diaria
+    description: "Informe diário por classe, subclasse e data."
+    columns:
+      - name: id_cota
+      - name: cnpj_fundo_classe
+
+  - name: fato_macro
+    description: "Séries do SGS: série, data, valor e unidade."
+    columns:
+      - name: id_ponto
+
+  - name: meta_fontes
+    description: "Maior _data_ref de cada fonte da prata."
+
+  - name: meta_data_version
+    description: >
+      Versões dos dados servidos (DAT-08). Criada vazia pelo dbt; promover() grava o histórico
+      e a versão nova depois que todos os testes passam.

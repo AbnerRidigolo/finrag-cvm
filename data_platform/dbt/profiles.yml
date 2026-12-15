@@ -1,0 +1,32 @@
+# Dois targets (DAT-06, DAT-10). O arquivo DuckDB vem de OURO_PATH: promover() aponta para o
+# candidato e só depois troca o ouro servido (DAT-07).
+#
+# - amostra: lê a prata de um diretório local (var prata_root). Só a extensão parquet, que já
+#   vem no DuckDB: o httpfs seria baixado da internet, e os testes não acessam a rede.
+# - data: lê s3://finrag-prata no S3 local (SeaweedFS, ADR 0005) pelo httpfs.
+finrag_ouro:
+  target: amostra
+  outputs:
+    amostra:
+      type: duckdb
+      path: "{{ env_var('OURO_PATH') }}"
+      schema: ouro
+      threads: 1
+      extensions:
+        - parquet
+    data:
+      type: duckdb
+      path: "{{ env_var('OURO_PATH', 'data/gold/finrag.candidato.duckdb') }}"
+      schema: ouro
+      threads: 4
+      extensions:
+        - httpfs
+        - parquet
+      secrets:
+        - type: s3
+          key_id: "{{ env_var('S3_ACCESS_KEY_ID', '') }}"
+          secret: "{{ env_var('S3_SECRET_ACCESS_KEY', '') }}"
+          region: "{{ env_var('S3_REGION', 'us-east-1') }}"
+          endpoint: "{{ env_var('S3_ENDPOINT_URL', 'localhost:8333') | replace('https://', '') | replace('http://', '') }}"
+          url_style: "{{ env_var('S3_URL_STYLE', 'path') }}"
+          use_ssl: "{{ ((env_var('S3_USE_SSL', 'false') | lower) == 'true') | as_bool }}"
