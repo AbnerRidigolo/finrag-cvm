@@ -17,12 +17,13 @@ perguntas reamostradas nos dois lados, o que é mais sensível do que comparar d
 
 import argparse
 import json
-import random
 import statistics
 import time
 from pathlib import Path
 
 from finrag.config import get_settings, load_api_keys
+from finrag.eval import stats
+from finrag.eval.stats import BOOTSTRAP_SAMPLES, BOOTSTRAP_SEED
 from finrag.factory import build_retriever
 from finrag.retrieval.hybrid import HybridRetriever
 from finrag.schemas import RetrievedChunk
@@ -50,8 +51,6 @@ def percentile(values: list[float], q: float) -> float:
     return statistics.quantiles(values, n=100, method="inclusive")[int(q) - 1]
 
 
-BOOTSTRAP_SAMPLES = 1000
-BOOTSTRAP_SEED = 42
 METRICS = ("hit1", "hit", "mrr")
 
 
@@ -70,21 +69,25 @@ def bootstrap_ci(
     seed: int = BOOTSTRAP_SEED,
     level: float = 0.95,
 ) -> tuple[float, float]:
-    """IC percentil da média por bootstrap. Semente fixa: a mesma entrada dá o mesmo IC."""
+    """IC percentil da média por bootstrap, no formato antigo `(inferior, superior)`.
+
+    Mantido para quem já importava daqui; o cálculo é o de `finrag.eval.stats`.
+    """
     if not values:
         return (0.0, 0.0)
-    rng = random.Random(seed)
-    n = len(values)
-    means = sorted(sum(values[rng.randrange(n)] for _ in range(n)) / n for _ in range(n_samples))
-    tail = (1 - level) / 2
-    return means[int(tail * n_samples)], means[min(int((1 - tail) * n_samples), n_samples - 1)]
+    _, low, high = stats.bootstrap_ci(values, n=n_samples, seed=seed, alpha=1 - level)
+    return low, high
 
 
 def paired_difference_ci(a: list[float], b: list[float], **kwargs) -> tuple[float, float, float]:
     """Diferença média (a - b) e seu IC, reamostrando as mesmas perguntas nos dois lados."""
-    diffs = [x - y for x, y in zip(a, b, strict=True)]
-    low, high = bootstrap_ci(diffs, **kwargs)
-    return (sum(diffs) / len(diffs) if diffs else 0.0), low, high
+    if not a and not b:
+        return 0.0, 0.0, 0.0
+    if "n_samples" in kwargs:
+        kwargs["n"] = kwargs.pop("n_samples")
+    if "level" in kwargs:
+        kwargs["alpha"] = 1 - kwargs.pop("level")
+    return stats.paired_difference_ci(a, b, **kwargs)
 
 
 def evaluate(retriever: HybridRetriever, dataset: list[dict], k: int, mode: str, rerank: bool):
