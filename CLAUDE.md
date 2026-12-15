@@ -16,6 +16,9 @@ Leia antes de qualquer trabalho:
 - Uma fase só fecha com números publicados em `data/eval/results/`, ADRs em `docs/adr/`, o guia `docs/estudo/<bloco>.md` e a sessão de explicação do Abner marcada como concluída no guia (NFR-06).
 - Branch por fase (`fase-N-<bloco>`), nunca direto na `main`. O PR lista os requisitos atendidos.
 
+## Execução paralela (Orca)
+O projeto roda com vários agentes em worktrees separados. Antes de começar, descubra se você é **integrador** ou **faixa** e siga `docs/superpowers/plans/2026-12-15-orca-execucao-paralela.md`. Agentes de faixa só alteram os arquivos da própria faixa. Os arquivos compartilhados (`Makefile`, `pyproject.toml`, `docker-compose.yml`, CI, `README.md`, `CLAUDE.md`, `config.py`, `factory.py`, `api.py`, `agent.py`, `conftest.py`) são do integrador. Só o integrador sobe o `docker compose`.
+
 ## Regras que não se quebram
 - `docker compose --profile core up` precisa funcionar sem chave de API e sem `.env` (NFR-01).
 - Nenhum teste chama API paga. Todo script que chama LLM pago aceita `--max-cost`.
