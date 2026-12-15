@@ -15,6 +15,10 @@ from data_platform.common.config import Universo
 from data_platform.common.contracts import TabelaContrato, split_duplicates
 from data_platform.common.storage import ObjectStore, write_prata, write_quarentena
 
+# A CVM publica as estrangeiras com o CNPJ 00.000.000/0000-00.
+CNPJ_ESTRANGEIRA = "0" * 14
+MOTIVO_OBRIGATORIA = "coluna obrigatória vazia na fonte"
+
 
 def com_mascara(cnpj: str) -> str:
     """`84429695000111` -> `84.429.695/0001-11`, o formato em que a CVM publica."""
@@ -31,6 +35,8 @@ class FiltroUniverso:
     def __init__(self, universo: Universo):
         self._cnpj: dict[str, str] = {}
         for c in universo.cnpjs:
+            if c == CNPJ_ESTRANGEIRA:
+                continue  # não identifica ninguém; a estrangeira entra pelo código CVM
             self._cnpj[c] = c
             self._cnpj[com_mascara(c)] = c
         self.cd_cvm = frozenset(c.cd_cvm for c in universo.companhias)
@@ -78,13 +84,32 @@ def ultima_versao(linhas: list[dict], grupo: tuple[str, ...]) -> list[dict]:
 
 
 def gravar(store: ObjectStore, tabela: TabelaContrato, linhas: list[dict]) -> tuple[int, int]:
-    """Aplica a regra de duplicatas do contrato e grava prata e quarentena.
+    """Aplica as regras do contrato e grava prata e quarentena.
 
-    Devolve (linhas na prata, linhas em quarentena).
+    Linha com coluna obrigatória vazia na fonte (no IPE, `Protocolo_Entrega` vem vazio em
+    "Relatório Proventos") vai para a quarentena com o motivo, em vez de derrubar a carga.
+    Depois vale a regra de chave duplicada do contrato. Devolve (prata, quarentena).
     """
-    table = pa.Table.from_pylist(linhas, schema=tabela.schema)
+    obrigatorias = [f.name for f in tabela.schema if not f.nullable]
+    validas: list[dict] = []
+    incompletas: list[dict] = []
+    for r in linhas:
+        vazias = [c for c in obrigatorias if r.get(c) is None]
+        if vazias:
+            incompletas.append({**r, "motivo": f"{MOTIVO_OBRIGATORIA}: {', '.join(vazias)}"})
+        else:
+            validas.append(r)
+
+    table = pa.Table.from_pylist(validas, schema=tabela.schema)
     valor_cols = [c for c in tabela.colunas if c not in tabela.chave and not c.startswith("_")]
-    limpa, quarentena = split_duplicates(table, tabela, valor_cols)
+    limpa, duplicadas = split_duplicates(table, tabela, valor_cols)
+
+    schema_q = pa.schema(
+        [f.with_nullable(True) for f in tabela.schema] + [pa.field("motivo", pa.string())]
+    )
+    quarentena = pa.concat_tables(
+        [duplicadas.cast(schema_q), pa.Table.from_pylist(incompletas, schema=schema_q)]
+    )
     write_prata(store, tabela, limpa)
     write_quarentena(store, tabela, quarentena)
     return limpa.num_rows, quarentena.num_rows
