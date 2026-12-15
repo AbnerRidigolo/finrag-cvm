@@ -23,6 +23,7 @@ from pathlib import Path
 
 from finrag.config import get_settings, load_api_keys
 from finrag.eval import stats
+from finrag.eval.resultado import coletar_meta, gravar_markdown
 from finrag.eval.stats import BOOTSTRAP_SAMPLES, BOOTSTRAP_SEED
 from finrag.factory import build_retriever
 from finrag.retrieval.hybrid import HybridRetriever
@@ -154,13 +155,17 @@ def report(retriever: HybridRetriever, dataset: list[dict], k: int, with_rerank:
     return "\n".join(lines)
 
 
-def main() -> None:
-    load_api_keys()
-    parser = argparse.ArgumentParser()
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m finrag.eval.retrieval_eval")
     parser.add_argument("dataset")
     parser.add_argument("-k", type=int, default=5)
-    parser.add_argument("--output", help="Salva a tabela em Markdown neste arquivo")
-    args = parser.parse_args()
+    parser.add_argument("--output", help="Salva a tabela em Markdown (com o envelope) aqui")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    load_api_keys()
+    args = build_parser().parse_args(argv)
 
     s = get_settings()
     dataset = load_dataset(args.dataset)
@@ -172,9 +177,16 @@ def main() -> None:
     table = report(retriever, dataset, args.k, with_rerank=s.reranker != "none")
     print(f"{header}\n\n{table}")
     if args.output:
-        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.output).write_text(f"{header}\n\n{table}\n", encoding="utf-8")
+        # Sem LLM: o custo é só o dos embeddings da consulta, que não é medido aqui (zero).
+        meta = coletar_meta(
+            "retrieval_eval",
+            s,
+            0.0,
+            config={"dataset": str(args.dataset), "n": len(dataset), "k": args.k},
+        )
+        gravar_markdown(Path(args.output), meta, f"{header}\n\n{table}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
