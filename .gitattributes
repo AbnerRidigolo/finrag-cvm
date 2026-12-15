@@ -1,0 +1,2 @@
+# Hashes da baseline (NFR-04) dependem dos bytes exatos: LF em qualquer sistema.
+data/eval/** text eol=lf
