@@ -7,8 +7,8 @@ dev:
 	pip install -e ".[dev]"
 
 lint:
-	ruff check src tests
-	ruff format --check src tests
+	ruff check src tests data_platform scripts
+	ruff format --check src tests data_platform scripts
 
 test:
 	pytest --cov=finrag --cov-report=term-missing

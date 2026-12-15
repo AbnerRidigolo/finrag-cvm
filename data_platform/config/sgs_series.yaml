@@ -1,0 +1,11 @@
+# Séries do SGS do Banco Central ingeridas na prata (DAT-01).
+# Códigos e unidades conferidos na API em 2026-12-15:
+#   https://api.bcb.gov.br/dados/serie/bcdata.sgs.<codigo>/dados?formato=json&dataInicial=dd/MM/aaaa&dataFinal=dd/MM/aaaa
+# Séries diárias exigem dataInicial e aceitam no máximo 10 anos por consulta.
+# Janela sem dados responde 404 com o corpo "Value(s) not found": é vazio, não erro.
+series:
+  - {codigo: 11, nome: selic, unidade: "% a.d.", periodicidade: diaria}
+  - {codigo: 12, nome: cdi, unidade: "% a.d.", periodicidade: diaria}
+  - {codigo: 432, nome: selic_meta, unidade: "% a.a.", periodicidade: diaria}
+  - {codigo: 433, nome: ipca, unidade: "% a.m.", periodicidade: mensal}
+  - {codigo: 1, nome: dolar_venda, unidade: "R$/US$", periodicidade: diaria}

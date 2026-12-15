@@ -20,8 +20,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e ".[dev]"
-      - run: ruff check src tests
-      - run: ruff format --check src tests
+      - run: ruff check src tests data_platform scripts
+      - run: ruff format --check src tests data_platform scripts
       - run: pytest --cov=finrag --cov-report=term-missing
       - name: Baseline v0.3 íntegra (NFR-04)
         run: python -m finrag.eval.baseline verify --version v0.3

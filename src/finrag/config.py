@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # Títulos e assuntos dos documentos (ver ingestion/loaders.py:load_doc_titles).
     doc_titles_path: str = "data/doc_titles.json"
 
+    # DuckDB do ouro (DAT-06, DAT-08). O padrão é a amostra fictícia versionada (DAT-10), para o
+    # perfil core subir sem a plataforma de dados; o perfil data aponta para o ouro promovido.
+    ouro_path: str = "data/sample/ouro_amostra.duckdb"
+
     chunk_max_chars: int = 1200
     chunk_overlap_chars: int = 150
     # 10 e não 20: com re-ranking, 20 não mudou nenhum resultado no dataset real e quase
