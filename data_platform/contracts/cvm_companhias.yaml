@@ -7,7 +7,7 @@
 # Cada zip anual da DFP e do ITR tem um índice (<doc>_cia_aberta_<ANO>.csv) e um CSV por
 # demonstração e por visão: BPA, BPP, DRE, DRA, DFC_MD, DFC_MI, DVA, DMPL, cada um _con e _ind.
 fonte: cvm_companhias
-versao: 1
+versao: 2
 tabelas:
   documento:
     # Índice de entregas: <doc>_cia_aberta_<ANO>.csv. Serve para escolher a última versão.
@@ -58,9 +58,12 @@ tabelas:
   ipe:
     # Índice do IPE: ipe_cia_aberta_<ANO>.csv. Os PDFs ficam no link (rad.cvm.gov.br), que
     # responde com content-type text/html mesmo quando o corpo é PDF: o tipo é detectado pelos bytes.
+    # Versão 2 do contrato: na fonte real de 2025, 907 linhas não têm Protocolo_Entrega e 78 pares
+    # (protocolo, versão) apontam para documentos diferentes. O documento é identificado pelo
+    # numSequencia do link de download (relato da faixa cvm-companhias, 2026-12-15).
     caminho: cvm_companhias/ipe/data.parquet
     particao: null
-    chave: [protocolo_entrega, versao]
+    chave: [num_sequencia, versao]
     colunas:
       - {nome: cnpj_cia, tipo: string, nulo: false, origem: CNPJ_Companhia, regra: "digitos14; a fonte tem 00.000.000/0000-00 para estrangeiras, mantido"}
       - {nome: nome_cia, tipo: string, nulo: false, origem: Nome_Companhia}
@@ -72,9 +75,10 @@ tabelas:
       - {nome: assunto, tipo: string, nulo: true, origem: Assunto}
       - {nome: data_entrega, tipo: date32, nulo: false, origem: Data_Entrega}
       - {nome: tipo_apresentacao, tipo: string, nulo: true, origem: Tipo_Apresentacao}
-      - {nome: protocolo_entrega, tipo: string, nulo: false, origem: Protocolo_Entrega}
+      - {nome: protocolo_entrega, tipo: string, nulo: true, origem: Protocolo_Entrega, regra: "vazio em parte das linhas da fonte"}
       - {nome: versao, tipo: int32, nulo: false, origem: Versao}
       - {nome: link_download, tipo: string, nulo: false, origem: Link_Download}
+      - {nome: num_sequencia, tipo: int64, nulo: false, origem: null, regra: "parâmetro numSequencia de Link_Download"}
       - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
       - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
 
@@ -83,25 +87,28 @@ tabelas:
     # documento baixado. Só as categorias de data_platform/config/universo.yaml (ipe.categorias).
     caminho: cvm_companhias/ipe_texto/data.parquet
     particao: null
-    chave: [protocolo_entrega, versao]
+    chave: [num_sequencia, versao]
     colunas:
-      - {nome: protocolo_entrega, tipo: string, nulo: false, origem: null}
+      - {nome: num_sequencia, tipo: int64, nulo: false, origem: null}
       - {nome: versao, tipo: int32, nulo: false, origem: null}
+      - {nome: protocolo_entrega, tipo: string, nulo: true, origem: null}
       - {nome: cnpj_cia, tipo: string, nulo: false, origem: null, regra: digitos14}
+      - {nome: nome_cia, tipo: string, nulo: false, origem: null, regra: "para o título do chunk indexado"}
       - {nome: categoria, tipo: string, nulo: false, origem: null}
       - {nome: tipo, tipo: string, nulo: true, origem: null}
       - {nome: assunto, tipo: string, nulo: true, origem: null}
       - {nome: data_entrega, tipo: date32, nulo: false, origem: null}
-      - {nome: sha256, tipo: string, nulo: false, origem: null, regra: "hash do arquivo baixado"}
+      - {nome: sha256, tipo: string, nulo: true, origem: null, regra: "hash do arquivo baixado; nulo em erro_download"}
       - {nome: formato, tipo: string, nulo: false, origem: null, regra: "pdf, html ou outro, detectado pelos bytes"}
       - {nome: paginas, tipo: int32, nulo: true, origem: null}
       - {nome: texto, tipo: string, nulo: true, origem: null, regra: "nulo quando a extração falha; status diz por quê"}
       - {nome: status, tipo: string, nulo: false, origem: null, regra: "ok, sem_texto (PDF escaneado), formato_nao_suportado ou erro_download"}
       - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
-      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: true, origem: null, regra: "nulo em erro_download (nada foi gravado no bronze)"}
 
   companhia:
-    # cad_cia_aberta.csv, filtrado para o universo. Base de dim_companhia.
+    # cad_cia_aberta.csv, filtrado para o universo pelo par (CNPJ, CD_CVM): o cadastro tem registros
+    # cancelados antigos com o mesmo CNPJ e outro código. Base de dim_companhia.
     caminho: cvm_companhias/companhia/data.parquet
     particao: null
     chave: [cnpj_cia]
