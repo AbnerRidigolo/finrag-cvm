@@ -147,7 +147,7 @@ def test_teto_baixo_para_antes_e_grava_parcial(tmp_path, retriever, monkeypatch)
     )
     saida = tmp_path / "answer_eval.jsonl"
     args = answer_eval.build_parser().parse_args(
-        [str(perguntas), "--max-cost", "0.015", "--output", str(saida)]
+        [str(perguntas), "--max-cost", "0.015", "--output", str(saida), "--allow-same-provider"]
     )
     juiz = JuizCaro()
     codigo = answer_eval.executar(
@@ -160,3 +160,4 @@ def test_teto_baixo_para_antes_e_grava_parcial(tmp_path, retriever, monkeypatch)
     assert meta.custo_usd <= 0.015
     assert meta.max_cost_usd == 0.015
     assert meta.modelos["juiz"] == "falso:juiz-falso"
+    assert meta.allow_same_provider is True

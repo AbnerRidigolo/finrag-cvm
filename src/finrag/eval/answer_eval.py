@@ -80,9 +80,11 @@ def _is_transient_400(error: Exception) -> bool:
     return getattr(error, "status_code", None) == 400 and TRANSIENT_400 in str(error)
 
 
-def _complete_judge(judge: LLM, prompt: str, sleep: Callable[[float], None]) -> Completion:
+def _complete_judge(
+    judge: LLM, prompt: str, sleep: Callable[[float], None], system: str = JUDGE_SYSTEM
+) -> Completion:
     try:
-        return judge.complete(JUDGE_SYSTEM, prompt)
+        return judge.complete(system, prompt)
     except Exception as error:
         if not _is_api_error(error):
             raise
@@ -91,7 +93,7 @@ def _complete_judge(judge: LLM, prompt: str, sleep: Callable[[float], None]) -> 
         logger.warning("Juiz: 400 genérico; nova tentativa em %s s", RETRY_DELAY_S)
     sleep(RETRY_DELAY_S)
     try:
-        return judge.complete(JUDGE_SYSTEM, prompt)
+        return judge.complete(system, prompt)
     except Exception as error:
         if not _is_api_error(error):
             raise
@@ -347,6 +349,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--max-cost", type=float, default=None, help="Teto em US$ (agente + juiz + rejulgamento)"
     )
+    parser.add_argument(
+        "--allow-same-provider",
+        action="store_true",
+        help="Aceita juiz do mesmo provedor do gerador (EVL-05); fica registrado no resultado",
+    )
     return parser
 
 
@@ -361,7 +368,7 @@ def executar(
     dataset = load_dataset(args.dataset)
     if args.n:
         dataset = dataset[: args.n]
-    judge_llm = judge or build_judge(s)
+    judge_llm = judge or build_judge(s, allow_same_provider=args.allow_same_provider)
     for model in (s.llm_model, judge_llm.model):
         if model not in s.llm_prices:
             print(f"Aviso: {model} sem preço em LLM_PRICES; o custo dele sairá como zero.")
@@ -416,6 +423,7 @@ def executar(
         modelos=modelos_de(s, juiz=juiz),
         max_cost_usd=args.max_cost,
         parada=budget.stop_reason or "completo",
+        allow_same_provider=args.allow_same_provider,
         config={"dataset": str(args.dataset), "n": len(dataset), "rejudge": args.rejudge},
     )
     gravar_jsonl(output, meta, results)

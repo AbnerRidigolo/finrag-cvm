@@ -225,7 +225,9 @@ def main() -> None:
     missing = sorted({c.source for c in chunks} - subjects.keys())
     if missing:
         logger.warning("Sem assunto no mapa de títulos (usa o título do chunk): %s", missing)
-    meter = UsageMeter(build_judge(s))
+    # Aqui o modelo do juiz escreve perguntas, não julga respostas: a regra de provedor
+    # diferente (EVL-05) não se aplica, e o comportamento da v0.3 fica igual.
+    meter = UsageMeter(build_judge(s, allow_same_provider=True))
     new, existing = build_dataset_file(
         meter, chunks, args.n, args.output, args.seed, excluded=excluded, subjects=subjects
     )

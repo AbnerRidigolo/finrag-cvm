@@ -188,6 +188,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-cost", type=float, required=True)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="data/eval/results/judge_control.jsonl")
+    parser.add_argument(
+        "--allow-same-provider",
+        action="store_true",
+        help="Aceita juiz do mesmo provedor do gerador (EVL-05); fica registrado no resultado",
+    )
     return parser
 
 
@@ -208,7 +213,7 @@ def executar(args: argparse.Namespace, s: Settings, judge: LLM | None = None) ->
         f"US$ {len(cases) * cost_per_call:.4f}"
     )
 
-    judge_llm = judge or build_judge(s)
+    judge_llm = judge or build_judge(s, allow_same_provider=args.allow_same_provider)
     budget = CostBudget(args.max_cost)
     results = run_control(judge_llm, cases, s.llm_prices, budget)
     meta = coletar_meta(
@@ -218,6 +223,7 @@ def executar(args: argparse.Namespace, s: Settings, judge: LLM | None = None) ->
         modelos=modelos_de(s, juiz=f"{judge_llm.name}:{judge_llm.model}"),
         max_cost_usd=args.max_cost,
         parada=budget.stop_reason or "completo",
+        allow_same_provider=args.allow_same_provider,
         config={"results": str(args.results), "n": n, "seed": args.seed},
     )
     gravar_jsonl(Path(args.output), meta, results)

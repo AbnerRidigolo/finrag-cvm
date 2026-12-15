@@ -149,10 +149,30 @@ def build_llm(settings: Settings) -> LLM:
     return make_llm(settings.llm_provider, settings.llm_model)
 
 
-def build_judge(settings: Settings) -> LLM:
+class MesmoProvedorError(ValueError):
+    """O juiz seria do mesmo provedor do gerador (EVL-05)."""
+
+
+def build_judge(settings: Settings, allow_same_provider: bool = False) -> LLM:
+    """Juiz da avaliação, de provedor diferente do gerador (EVL-05).
+
+    Um juiz da mesma família tende a favorecer as próprias respostas. Por isso o mesmo
+    provedor é recusado, inclusive quando JUDGE_PROVIDER está vazio e o juiz cairia no
+    gerador. `allow_same_provider` libera, e quem chama registra isso no resultado.
+    """
     provider = settings.judge_provider or settings.llm_provider
     if provider == "extractive":
         raise ValueError(
             "O juiz precisa de um LLM real. Defina JUDGE_PROVIDER=openai ou anthropic no .env."
+        )
+    if not allow_same_provider and (
+        not settings.judge_provider or settings.judge_provider == settings.llm_provider
+    ):
+        origem = "JUDGE_PROVIDER vazio cai no gerador" if not settings.judge_provider else ""
+        raise MesmoProvedorError(
+            f"O juiz ({provider}) é do mesmo provedor do gerador ({settings.llm_provider})"
+            + (f"; {origem}" if origem else "")
+            + ". Defina JUDGE_PROVIDER com outro provedor ou passe --allow-same-provider "
+            "(fica registrado no resultado)."
         )
     return make_llm(provider, settings.judge_model or settings.llm_model)
