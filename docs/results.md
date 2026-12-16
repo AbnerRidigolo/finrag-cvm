@@ -4,7 +4,7 @@
 
 ## 1. Resumo e custo total
 
-- Resultados com envelope (EVL-11): 0.
+- Resultados com envelope (EVL-11): 2.
 - Resultados sem envelope, lidos como v0.3 (baseline congelada): 3.
 - Custo total registrado nos envelopes: US$ 0.0000.
 - Notas do juiz só aparecem como número depois da calibração (EVL-04).
@@ -73,6 +73,8 @@ pendente: `data/eval/results/dados.json` ainda não existe (Fase 2).
 
 | Avaliação | Arquivo | Custo (US$) | Teto (US$) | Parada | Commit | data_version | Data |
 | :-- | :-- | --: | --: | :-- | :-- | :-- | :-- |
+| challenge_eval | `abstencao_desafio.jsonl` | 0.0000 | — | completo | `31ce735` | `ad2024fe9fe28dcf` | 2026-12-16 |
+| retrieval_eval | `recuperacao_ficticia.md` | 0.0000 | — | completo | `31ce735` | `ad2024fe9fe28dcf` | 2026-12-16 |
 | v0.3 (baseline congelada) | `baselines/v0.3/answer_eval.jsonl` | 0.1353 | — | — | `5f7b614` | — | — |
 | v0.3 (baseline congelada) | `baselines/v0.3/judge_control.jsonl` | 0.1050 | — | — | `5f7b614` | — | — |
 
