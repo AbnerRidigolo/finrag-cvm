@@ -1,0 +1,48 @@
+# Prata, lida direto dos Parquets do contrato (data_platform/contracts/).
+# prata_root é s3://finrag-prata no target data e um diretório local no amostra.
+# A tabela particionada (inf_diario) é lida por glob, com hive_partitioning.
+version: 2
+
+sources:
+  - name: cvm_companhias
+    description: "DFP, ITR, IPE e cadastro das companhias (data_platform/contracts/cvm_companhias.yaml)."
+    tables:
+      - name: documento
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_companhias/documento/data.parquet', hive_partitioning = true)"
+      - name: demonstracao
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_companhias/demonstracao/data.parquet', hive_partitioning = true)"
+      - name: ipe
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_companhias/ipe/data.parquet', hive_partitioning = true)"
+      - name: ipe_texto
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_companhias/ipe_texto/data.parquet', hive_partitioning = true)"
+      - name: companhia
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_companhias/companhia/data.parquet', hive_partitioning = true)"
+  - name: cvm_fundos
+    description: "Informe diário, registro de fundos e classes e cad_fi (data_platform/contracts/cvm_fundos.yaml)."
+    tables:
+      - name: inf_diario
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_fundos/inf_diario/*/data.parquet', hive_partitioning = true)"
+      - name: registro_fundo
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_fundos/registro_fundo/data.parquet', hive_partitioning = true)"
+      - name: registro_classe
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_fundos/registro_classe/data.parquet', hive_partitioning = true)"
+      - name: registro_subclasse
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_fundos/registro_subclasse/data.parquet', hive_partitioning = true)"
+      - name: cad_fi
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/cvm_fundos/cad_fi/data.parquet', hive_partitioning = true)"
+  - name: bcb
+    description: "Séries do SGS do Banco Central (data_platform/contracts/bcb.yaml)."
+    tables:
+      - name: sgs
+        config:
+          external_location: "read_parquet('{{ var(\"prata_root\") }}/bcb/sgs/data.parquet', hive_partitioning = true)"
