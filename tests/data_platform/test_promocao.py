@@ -216,8 +216,10 @@ def test_checagem_ativo_passivo_detecta_diferenca_de_1_por_cento(tmp_path):
 
 
 @pytest.mark.dbt
-def test_checagem_cota_positiva_bloqueia_cota_zero(tmp_path):
+def test_cota_zero_com_pl_positivo_vai_para_a_quarentena(tmp_path):
+    """Cota zero com PL positivo não fecha: sai do fato e a promoção segue (DAT-07)."""
     pytest.importorskip("dbt")
+    duckdb = pytest.importorskip("duckdb")
 
     def cota_zero(store):
         def mudar(linha):
@@ -228,9 +230,18 @@ def test_checagem_cota_positiva_bloqueia_cota_zero(tmp_path):
         _reescrever(store, "cvm_fundos", "inf_diario", mudar, ano_mes=202512)
 
     prata = _prata_alterada(tmp_path, cota_zero)
-    with pytest.raises(PromocaoBloqueada) as erro:
-        promover(prata, tmp_path / "finrag.duckdb", target="amostra")
-    assert erro.value.testes_falhos == ["cota_positiva"]
+    destino = tmp_path / "finrag.duckdb"
+    promover(prata, destino, target="amostra")
+    con = duckdb.connect(str(destino), read_only=True)
+    try:
+        q = con.execute("select count(*) from finrag.ouro.quarentena_cota_diaria").fetchone()[0]
+        f = con.execute(
+            "select count(*) from finrag.ouro.fato_cota_diaria where vl_quota = 0"
+        ).fetchone()[0]
+    finally:
+        con.close()
+    assert q > 0
+    assert f == 0
 
 
 @pytest.mark.dbt

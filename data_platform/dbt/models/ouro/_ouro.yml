@@ -57,12 +57,21 @@ models:
         description: "Lucro dos últimos 4 trimestres / média do PL no início e no fim da janela."
 
   - name: dim_fundo_classe
-    description: "Classes da Resolução 175 com o fundo e o complemento do cad_fi. Uma linha por CNPJ de classe."
+    description: >
+      Classes da Resolução 175 com o fundo e o complemento do cad_fi. Uma linha por CNPJ de
+      classe. Fundo sem classe no registro (cancelado antes da adaptação) entra com o CNPJ do
+      fundo e origem = 'fundo_sem_classe'.
     columns:
       - name: cnpj_classe
         data_tests:
           - unique
           - not_null
+      - name: origem
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["classe", "fundo_sem_classe"]
 
   - name: fato_cota_diaria
     description: "Informe diário por classe, subclasse e data."
@@ -72,12 +81,19 @@ models:
           - unique
           - not_null
       - name: cnpj_fundo_classe
+        description: "CNPJ da classe ou, em fundo sem classe, do fundo. A ligação com dim_fundo_classe é checada em tests/cota_classe_conhecida.sql (aviso até 10 CNPJs)."
         data_tests:
           - not_null
-          - relationships:
+
+  - name: quarentena_cota_diaria
+    description: "Linhas do informe diário fora do fato por regra de domínio, com o motivo (DAT-07)."
+    columns:
+      - name: motivo
+        data_tests:
+          - not_null
+          - accepted_values:
               arguments:
-                to: ref('dim_fundo_classe')
-                field: cnpj_classe
+                values: ["sinal_da_cota_diverge_do_pl"]
 
   - name: fato_macro
     description: "Séries do SGS: série, data, valor e unidade."
