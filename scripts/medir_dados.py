@@ -3,11 +3,15 @@
 Roda dentro do contêiner do Airflow, que tem as credenciais do S3 e o ouro promovido:
 
     docker compose --profile data exec -T airflow-scheduler \\
-        python scripts/medir_dados.py --duracoes '{"bcb_sgs": 10}' --saida /tmp/dados
+        python scripts/medir_dados.py --duracoes '{"bcb_sgs": 10}' --picos '{"bcb_sgs": 300}' \\
+            --ressalva "o que ficou de fora" --saida /tmp/dados
 
 Mede o tamanho do bronze por fonte, as linhas da prata e da quarentena por tabela (pelo rodapé
 do Parquet, sem carregar os dados), as linhas de cada tabela do ouro, o frescor por fonte e o
 `data_version`. Grava `dados.json` (lido pelo `make report`) e `dados.md`.
+
+As durações e os picos de memória (MiB, do `docker stats` do contêiner do scheduler) vêm de
+fora, medidos por quem roda as DAGs; as ressalvas viram uma seção no fim do `dados.md`.
 """
 
 from __future__ import annotations
@@ -91,7 +95,13 @@ def medir(ouro_path: Path) -> dict:
     return numeros
 
 
-def _markdown(numeros: dict, duracoes: dict[str, float], data_version: str | None) -> str:
+def _markdown(
+    numeros: dict,
+    duracoes: dict[str, float],
+    data_version: str | None,
+    picos: dict[str, float] | None = None,
+    ressalvas: list[str] | None = None,
+) -> str:
     linhas = [
         "# Plataforma de dados: números da carga real",
         "",
@@ -101,9 +111,16 @@ def _markdown(numeros: dict, duracoes: dict[str, float], data_version: str | Non
         "| :-- | --: |",
     ]
     linhas += [f"| `{k}` | {v} |" for k, v in numeros.items()]
+    picos = picos or {}
     if duracoes:
-        linhas += ["", "| DAG | Duração (s) |", "| :-- | --: |"]
-        linhas += [f"| `{d}` | {s:.0f} |" for d, s in duracoes.items()]
+        linhas += ["", "| DAG | Duração (s) | Pico de memória (MiB) |", "| :-- | --: | --: |"]
+        linhas += [
+            f"| `{d}` | {s:.0f} | {f'{picos[d]:.0f}' if d in picos else '—'} |"
+            for d, s in duracoes.items()
+        ]
+    if ressalvas:
+        linhas += ["", "## Ressalvas", ""]
+        linhas += [f"- {r}" for r in ressalvas]
     return "\n".join(linhas)
 
 
@@ -113,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="python scripts/medir_dados.py")
     parser.add_argument("--duracoes", default="{}", help="JSON {dag: segundos}")
+    parser.add_argument("--picos", default="{}", help="JSON {dag: MiB} (pico do contêiner)")
+    parser.add_argument("--ressalva", action="append", default=[], help="repetível")
     parser.add_argument("--data-ref", default="")
     parser.add_argument("--saida", default="data/eval/results")
     args = parser.parse_args(argv)
@@ -120,14 +139,17 @@ def main(argv: list[str] | None = None) -> int:
     ouro = Path(os.environ.get("OURO_PATH", "data/gold/finrag.duckdb"))
     duracoes = json.loads(args.duracoes)
     numeros = medir(ouro)
+    picos = json.loads(args.picos)
     numeros.update({f"duracao_s.{d}": round(s) for d, s in duracoes.items()})
+    numeros.update({f"pico_mib.{d}": round(m) for d, m in picos.items()})
     s = Settings().model_copy(update={"ouro_path": str(ouro)})
     meta = coletar_meta("medir_dados", s, 0.0, modelos={}, config={"data_ref": args.data_ref})
     # No contêiner não há git: o commit vem de GIT_COMMIT, passado no exec.
     meta.commit = os.environ.get("GIT_COMMIT") or meta.commit
     saida = Path(args.saida)
     gravar_json(saida / "dados.json", meta, numeros)
-    gravar_markdown(saida / "dados.md", meta, _markdown(numeros, duracoes, meta.data_version))
+    corpo = _markdown(numeros, duracoes, meta.data_version, picos, args.ressalva)
+    gravar_markdown(saida / "dados.md", meta, corpo)
     print(json.dumps(numeros, ensure_ascii=False, indent=2))
     return 0
 
