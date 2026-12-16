@@ -34,7 +34,12 @@ from pathlib import Path
 
 from finrag.agent import FinRAGAgent
 from finrag.config import Settings, get_settings, load_api_keys
-from finrag.eval.answer_eval import MAX_CONSECUTIVE_FAILURES, CostBudget, JudgeError
+from finrag.eval.answer_eval import (
+    MAX_CONSECUTIVE_FAILURES,
+    CostBudget,
+    JudgeError,
+    recusar_teto_sem_preco,
+)
 from finrag.eval.datasets import (
     HARD_CATEGORIES,
     HARD_MIN_TOTAL,
@@ -254,8 +259,12 @@ def executar(
         judge = None
     elif judge is None:
         judge = build_judge(s, allow_same_provider=args.allow_same_provider)
+    agent = agent or build_agent(s)
+    modelos = (agent.llm.model, judge.model if judge else "")
+    if recusar_teto_sem_preco(args.max_cost, modelos, s.llm_prices):
+        return 2
     budget = CostBudget(args.max_cost)
-    linhas = avaliar(agent or build_agent(s), cases, judge, budget, s.llm_prices)
+    linhas = avaliar(agent, cases, judge, budget, s.llm_prices)
     resumo = resumir(linhas)
     meta = coletar_meta(
         "hard_eval",

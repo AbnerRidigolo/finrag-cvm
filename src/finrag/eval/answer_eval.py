@@ -157,6 +157,31 @@ def _save_failed_request(failed_dir: Path | None, question: str, error: JudgeErr
     logger.error("Prompt da chamada que falhou salvo em %s", path)
 
 
+MODELOS_GRATUITOS = {"extractive"}
+
+
+def modelos_sem_preco(modelos, prices: dict[str, list[float]]) -> list[str]:
+    """Modelos pagos sem preço em LLM_PRICES, na ordem dada e sem repetir."""
+    vistos: list[str] = []
+    for m in modelos:
+        if m and m not in MODELOS_GRATUITOS and m not in prices and m not in vistos:
+            vistos.append(m)
+    return vistos
+
+
+def recusar_teto_sem_preco(max_cost: float | None, modelos, prices) -> bool:
+    """True (e uma mensagem) se há teto e algum modelo pago não tem preço. Sem preço o custo
+    contaria zero e o teto nunca pararia (NFR-03): melhor não começar."""
+    faltam = modelos_sem_preco(modelos, prices)
+    if max_cost is None or not faltam:
+        return False
+    print(
+        f"Erro: --max-cost {max_cost} exige preço em LLM_PRICES para {', '.join(faltam)}; "
+        "sem ele o custo contaria zero e o teto não protegeria nada."
+    )
+    return True
+
+
 class CostBudget:
     """Teto de custo da avaliação. Antes de cada passo, estima o custo do próximo pela média
     dos passos já feitos e para se ele levaria o total além do teto: para antes, não depois.
@@ -369,6 +394,12 @@ def executar(
     if args.n:
         dataset = dataset[: args.n]
     judge_llm = judge or build_judge(s, allow_same_provider=args.allow_same_provider)
+    # O agente injetado nos testes manda; sem ele, o gerador da configuração.
+    gerador = agent.llm.model if agent is not None else s.llm_model
+    if agent is None and s.llm_provider == "extractive":
+        gerador = "extractive"
+    if recusar_teto_sem_preco(args.max_cost, (gerador, judge_llm.model), s.llm_prices):
+        return 2
     for model in (s.llm_model, judge_llm.model):
         if model not in s.llm_prices:
             print(f"Aviso: {model} sem preço em LLM_PRICES; o custo dele sairá como zero.")

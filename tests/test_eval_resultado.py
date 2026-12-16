@@ -161,3 +161,27 @@ def test_teto_baixo_para_antes_e_grava_parcial(tmp_path, retriever, monkeypatch)
     assert meta.max_cost_usd == 0.015
     assert meta.modelos["juiz"] == "falso:juiz-falso"
     assert meta.allow_same_provider is True
+
+
+def test_modelos_sem_preco_ignora_o_offline():
+    precos = {"gpt-4o-mini": [0.15, 0.6]}
+    assert answer_eval.modelos_sem_preco(["extractive", "gpt-4o-mini", "claude-x"], precos) == [
+        "claude-x"
+    ]
+
+
+def test_teto_com_modelo_sem_preco_recusa_comecar(tmp_path, retriever, monkeypatch):
+    """NFR-03: com preço ausente o custo contaria zero e o teto nunca pararia. Recusa antes de
+    gastar qualquer coisa."""
+    monkeypatch.setenv("LLM_PRICES", "{}")
+    perguntas = tmp_path / "perguntas.jsonl"
+    perguntas.write_text('{"question": "Qual a taxa do Alpha?"}\n', encoding="utf-8")
+    saida = tmp_path / "answer_eval.jsonl"
+    args = answer_eval.build_parser().parse_args(
+        [str(perguntas), "--max-cost", "0.10", "--output", str(saida), "--allow-same-provider"]
+    )
+    juiz = JuizCaro()
+    codigo = answer_eval.executar(
+        args, Settings(), agent=FinRAGAgent(ExtractiveLLM(), retriever), judge=juiz
+    )
+    assert codigo == 2 and juiz.chamadas == 0 and not saida.exists()

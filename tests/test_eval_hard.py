@@ -168,3 +168,21 @@ def test_sem_ic_abaixo_de_21_casos():
     muitos = [_linha("numerica", "analista", i % 2 == 0) for i in range(MIN_CASOS_IC + 1)]
     ic = hard_eval.resumir(muitos)["geral"]["abstencao_correta"]["ic"]
     assert ic is not None and ic[0] <= ic[1]
+
+
+def test_teto_com_juiz_sem_preco_recusa_comecar(tmp_path, retriever, monkeypatch):
+    monkeypatch.setenv("LLM_PRICES", "{}")
+    conjunto = tmp_path / "hard.jsonl"
+    _gravar(conjunto, CASOS_FICTICIOS)
+    args = hard_eval.build_parser().parse_args(
+        [str(conjunto), "--max-cost", "0.10", "--output", str(tmp_path / "s.jsonl")]
+    )
+
+    class Juiz:
+        name, model = "falso", "juiz-sem-preco"
+
+        def complete(self, system, prompt):
+            raise AssertionError("não devia chamar o juiz")
+
+    agente = FinRAGAgent(ExtractiveLLM(), retriever)
+    assert hard_eval.executar(args, Settings(), agent=agente, judge=Juiz()) == 2

@@ -30,7 +30,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from finrag.config import Settings, get_settings, load_api_keys
-from finrag.eval.answer_eval import CostBudget, JudgeError
+from finrag.eval.answer_eval import CostBudget, JudgeError, recusar_teto_sem_preco
 from finrag.eval.datasets import DatasetError, EvalCase, load_cases
 from finrag.eval.juiz import CRITERIOS, julgar
 from finrag.eval.resultado import coletar_meta, gravar_json, ler_json, ler_jsonl, modelos_de
@@ -276,6 +276,8 @@ def executar(args: argparse.Namespace, s: Settings, judge: LLM | None = None) ->
         )
         return 0
     judge = judge or build_judge(s, allow_same_provider=args.allow_same_provider)
+    if recusar_teto_sem_preco(args.max_cost, (judge.model,), s.llm_prices):
+        return 2
     budget = CostBudget(args.max_cost)
     resultado = calibrar(rotulos, judge, budget, s.llm_prices)
     meta = coletar_meta(
