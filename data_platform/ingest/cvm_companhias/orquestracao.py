@@ -103,6 +103,13 @@ def vector_store_releases():
     return build_vector_store(settings)
 
 
+def ids_do_indice(vector_store=None) -> list[str]:
+    """Documentos indexados em `cvm_releases`, ordenados. Entram no `data_version` do ouro:
+    um release novo muda o que a API responde, mesmo sem linha nova no ouro (DAT-08)."""
+    vector_store = vector_store if vector_store is not None else vector_store_releases()
+    return sorted({c.source for c in vector_store.all_chunks()})
+
+
 def rodar_indexacao(
     data_ref: date,
     store: ObjectStore | None = None,

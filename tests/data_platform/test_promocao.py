@@ -246,3 +246,14 @@ def test_frescor_bloqueia_fonte_velha(tmp_path):
         )
     # cvm_fundos e bcb aceitam 5 dias; cvm_companhias aceita 10.
     assert erro.value.testes_falhos == ["frescor_por_fonte"]
+
+
+def test_indexar_documento_novo_muda_o_data_version_com_o_ouro_igual(tmp_path):
+    """DAT-08: o data_version cobre o ouro e o índice. Um release novo indexado muda o que a
+    API responde, então muda a versão mesmo sem nenhuma linha nova no ouro."""
+    destino = tmp_path / "finrag.duckdb"
+    v1 = promover("prata", destino, dbt_runner=RunnerFalso(), indice_ids=["a.pdf"])
+    v2 = promover("prata", destino, dbt_runner=RunnerFalso(), indice_ids=["a.pdf", "b.pdf"])
+    v3 = promover("prata", destino, dbt_runner=RunnerFalso(), indice_ids=["b.pdf", "a.pdf"])
+    assert v1 != v2 and v2 == v3
+    assert [v for v, _ in _versoes(destino)] == [v1, v2]

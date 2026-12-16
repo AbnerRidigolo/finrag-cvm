@@ -30,6 +30,7 @@ def test_dag_ouro_tem_sintaxe_valida():
         "s3://finrag-prata/cvm_companhias",
         "s3://finrag-prata/cvm_fundos",
         "s3://finrag-prata/bcb",
+        "chroma://cvm_releases",
         "duckdb://ouro",
     ):
         assert uri in codigo

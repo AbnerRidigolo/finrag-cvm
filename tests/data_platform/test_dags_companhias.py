@@ -149,3 +149,17 @@ def test_dags_importam_sem_erro_e_tem_tasks_esperadas():
         for t in dag.tasks:
             assert t.retries == 2 and t.execution_timeout is not None
             assert t.outlets, f"{dag_id}.{t.task_id} não publica asset"
+
+
+def test_ids_do_indice_sao_as_fontes_distintas_da_colecao():
+    from data_platform.ingest.cvm_companhias import orquestracao as o
+    from finrag.schemas import Chunk
+
+    class Colecao:
+        def all_chunks(self):
+            return [
+                Chunk(id=f"{s}#{i}", source=s, text="t", context="c")
+                for s, i in (("b.pdf", 0), ("a.pdf", 0), ("a.pdf", 1))
+            ]
+
+    assert o.ids_do_indice(Colecao()) == ["a.pdf", "b.pdf"]
