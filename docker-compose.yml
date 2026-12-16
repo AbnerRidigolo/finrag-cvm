@@ -83,12 +83,24 @@ services:
       interval: 5s
       retries: 30
 
+  # Os volumes do ouro e do Chroma são divididos com a api, que roda como root e deixa os
+  # arquivos de root. O Airflow roda como uid 50000 e não conseguiria escrever neles
+  # ("attempt to write a readonly database" na carga de 2026-12-16). Roda a cada subida.
+  airflow-volumes:
+    <<: *airflow
+    user: "0:0"
+    entrypoint: []
+    command: ["chown", "-R", "50000:0", "/opt/finrag/.chroma", "/opt/finrag/data/gold"]
+    depends_on: {}
+
   airflow-init:
     <<: *airflow
     command: ["bash", "-c", "airflow db migrate"]
     depends_on:
       postgres:
         condition: service_healthy
+      airflow-volumes:
+        condition: service_completed_successfully
 
   airflow-api-server:
     <<: *airflow

@@ -26,6 +26,7 @@ def test_perfis_dos_servicos():
 
 
 DADOS = {
+    "airflow-volumes",
     "seaweedfs",
     "postgres",
     "airflow-init",
@@ -40,6 +41,24 @@ def test_perfil_data_tem_s3_postgres_e_airflow_e_o_full_contem_o_data():
     for nome in DADOS:
         perfis = set(COMPOSE["services"][nome].get("profiles", []))
         assert perfis == {"data", "full"}, nome
+
+
+def test_volumes_compartilhados_sao_do_usuario_do_airflow():
+    """DAT-09: a api grava o Chroma como root; o Airflow (uid 50000) precisa escrever nele.
+
+    Achado na carga real de 2026-12-16: o índice criado pela api deixou o chroma.sqlite3 de
+    root, e a DAG do ouro falhou com "attempt to write a readonly database".
+    """
+    s = COMPOSE["services"]
+    vol = s["airflow-volumes"]
+    assert str(vol["user"]) == "0:0"
+    comando = " ".join(vol["command"])
+    for caminho in ("/opt/finrag/.chroma", "/opt/finrag/data/gold"):
+        assert caminho in comando
+    assert "50000" in comando
+    assert s["airflow-init"]["depends_on"]["airflow-volumes"] == {
+        "condition": "service_completed_successfully"
+    }
 
 
 def test_core_nao_depende_de_nada_do_perfil_data():
