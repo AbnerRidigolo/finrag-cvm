@@ -25,8 +25,9 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-from finrag.config import get_settings, load_api_keys
+from finrag.config import Settings, get_settings, load_api_keys
 from finrag.eval.answer_eval import CostBudget, JudgeError, judge_answer
+from finrag.eval.resultado import coletar_meta, gravar_jsonl, ler_jsonl, modelos_de
 from finrag.llm import LLM, build_judge
 from finrag.schemas import Answer
 
@@ -180,20 +181,27 @@ def summarize_control(results: list[dict]) -> dict:
     return summary
 
 
-def main() -> None:
-    load_api_keys()
-    parser = argparse.ArgumentParser()
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m finrag.eval.judge_control")
     parser.add_argument("results", help="Saída do answer_eval (JSONL)")
     parser.add_argument("-n", type=int, default=10, help="Respostas por perturbação (máximo)")
     parser.add_argument("--max-cost", type=float, required=True)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="data/eval/results/judge_control.jsonl")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--allow-same-provider",
+        action="store_true",
+        help="Aceita juiz do mesmo provedor do gerador (EVL-05); fica registrado no resultado",
+    )
+    return parser
 
-    s = get_settings()
-    lines = Path(args.results).read_text(encoding="utf-8").splitlines()
-    rows = [json.loads(line) for line in lines if line.strip()]
+
+def executar(args: argparse.Namespace, s: Settings, judge: LLM | None = None) -> int:
+    _, rows = ler_jsonl(Path(args.results))
     valid = [r for r in rows if r.get("fidelidade") is not None]
+    if not valid:
+        print(f"Nenhuma resposta julgada em {args.results}; nada a perturbar.")
+        return 0
     # Custo médio real de um julgamento nesta avaliação, para dimensionar a amostra.
     cost_per_call = statistics.mean(r["custo_juiz_usd"] for r in valid)
     sample = random.Random(args.seed).sample(valid, min(args.n, len(valid)))
@@ -205,14 +213,29 @@ def main() -> None:
         f"US$ {len(cases) * cost_per_call:.4f}"
     )
 
-    results = run_control(build_judge(s), cases, s.llm_prices, CostBudget(args.max_cost))
-    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8"
+    judge_llm = judge or build_judge(s, allow_same_provider=args.allow_same_provider)
+    budget = CostBudget(args.max_cost)
+    results = run_control(judge_llm, cases, s.llm_prices, budget)
+    meta = coletar_meta(
+        "judge_control",
+        s,
+        budget.spent,
+        modelos=modelos_de(s, juiz=f"{judge_llm.name}:{judge_llm.model}"),
+        max_cost_usd=args.max_cost,
+        parada=budget.stop_reason or "completo",
+        allow_same_provider=args.allow_same_provider,
+        config={"results": str(args.results), "n": n, "seed": args.seed},
     )
+    gravar_jsonl(Path(args.output), meta, results)
     print(json.dumps(summarize_control(results), ensure_ascii=False, indent=2))
     print(f"\nDetalhes em {args.output}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    load_api_keys()
+    return executar(build_parser().parse_args(argv), get_settings())
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,0 +1,62 @@
+{
+  "abstencao_desafio.cobertura": {
+    "valor": 0.5,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "abstencao_desafio.corretas": {
+    "valor": 1.0,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "abstencao_desafio.indevidas": {
+    "valor": 0.0,
+    "direcao": "menor_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.denso.hit1": {
+    "valor": 0.7,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.denso.hit5": {
+    "valor": 1.0,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.denso.mrr5": {
+    "valor": 0.82,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.esparso.hit1": {
+    "valor": 0.7,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.esparso.hit5": {
+    "valor": 1.0,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.esparso.mrr5": {
+    "valor": 0.85,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.hibrido.hit1": {
+    "valor": 0.8,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.hibrido.hit5": {
+    "valor": 1.0,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "recuperacao_ficticia.hibrido.mrr5": {
+    "valor": 0.875,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  }
+}
