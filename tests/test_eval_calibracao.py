@@ -167,6 +167,40 @@ def test_menos_de_100_rotulos_avisa_mas_calcula():
     assert cal.aviso and "100" in cal.aviso
     assert cal.criterios["fidelidade"].n == 30
     assert cal.criterios["fidelidade"].kappa == pytest.approx(1.0)
+    # Kappa perfeito com 30 pares não vira número publicado (EVL-04 pede 100).
+    assert not cal.criterios["fidelidade"].publicavel
+    assert "30" in cal.criterios["fidelidade"].motivo
+
+
+def test_calibracao_parada_por_custo_nao_e_publicavel():
+    casos = _rotulos(120)
+
+    class Caro(JuizEspelho):
+        def complete(self, system, prompt):
+            c = super().complete(system, prompt)
+            return Completion(c.text, c.provider, c.model, input_tokens=1)
+
+    budget = CostBudget(1.05)
+    cal = calibracao.calibrar(casos, Caro(casos), budget, {"juiz-falso": [10_000, 0]})
+    assert budget.stop_reason == "custo" and cal.criterios["fidelidade"].n >= 100
+    assert not any(c.publicavel for c in cal.criterios.values())
+    assert "custo" in cal.criterios["fidelidade"].motivo
+
+
+def test_criterios_publicaveis_so_para_o_juiz_calibrado(tmp_path):
+    casos = _rotulos(100)
+    cal = calibracao.calibrar(casos, JuizEspelho(casos), CostBudget(None), {})
+    meta = ResultMeta(
+        commit="a",
+        data_version=None,
+        modelos={"juiz": "anthropic:juiz-a"},
+        custo_usd=0,
+        script="calibracao",
+    )
+    path = tmp_path / "calibracao_juiz.json"
+    gravar_json(path, meta, cal.model_dump(mode="json"))
+    assert calibracao.criterios_publicaveis(path, juiz="anthropic:juiz-a")
+    assert calibracao.criterios_publicaveis(path, juiz="anthropic:juiz-b") == set()
 
 
 def test_juiz_invalido_sai_do_kappa():

@@ -21,7 +21,7 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from finrag.eval.calibracao import criterios_publicaveis
@@ -207,6 +207,9 @@ def _secao_recuperacao(
     return "\n".join(partes)
 
 
+Publicaveis = Callable[[ResultMeta | None], set[str]]
+
+
 def _celula_juiz(criterio: str, valores: list[float], publicaveis: set[str]) -> str:
     if criterio not in publicaveis:
         return PENDENTE_CALIBRACAO
@@ -214,7 +217,7 @@ def _celula_juiz(criterio: str, valores: list[float], publicaveis: set[str]) -> 
 
 
 def _secao_respostas(
-    arquivos: dict, baselines_dir: Path, commit_baseline: str, publicaveis: set[str]
+    arquivos: dict, baselines_dir: Path, commit_baseline: str, publicaveis_de: Publicaveis
 ) -> str:
     partes = ["## 3. Respostas", ""]
     fontes = []
@@ -231,7 +234,10 @@ def _secao_respostas(
         return "\n".join(partes)
     linhas_tabela = []
     rodapes = []
+    calibrados: set[str] = set()
     for rotulo, arquivo, meta, linhas in fontes:
+        publicaveis = publicaveis_de(meta)
+        calibrados |= publicaveis
         validas = [x for x in linhas if x.get("fidelidade") is not None]
         celulas = [rotulo, str(len(linhas)), str(len(validas))]
         for criterio in CRITERIOS:
@@ -246,9 +252,11 @@ def _secao_respostas(
         )
     )
     partes += ["", *rodapes, ""]
-    if publicaveis:
+    if calibrados:
         partes.append(
-            "Critérios calibrados (kappa >= 0,6): " + ", ".join(sorted(publicaveis)) + "."
+            "Critérios calibrados (kappa >= 0,6, com o mesmo juiz da rodada): "
+            + ", ".join(sorted(calibrados))
+            + "."
         )
     else:
         partes.append(
@@ -259,7 +267,7 @@ def _secao_respostas(
 
 
 def _secao_dificil(
-    hard_path: Path, arquivos: dict, commit_baseline: str, publicaveis: set[str]
+    hard_path: Path, arquivos: dict, commit_baseline: str, publicaveis_de: Publicaveis
 ) -> str:
     partes = ["## 4. Conjunto difícil", ""]
     try:
@@ -286,6 +294,7 @@ def _secao_dificil(
         partes += ["", "Sem avaliação do conjunto difícil ainda."]
         return "\n".join(partes)
     meta, linhas = atual
+    publicaveis = publicaveis_de(meta)
     resumo = resumir(linhas)
     cabecalho = ["Grupo", "n", *(NOMES[m] for m in DETERMINISTICAS), *(NOMES[c] for c in CRITERIOS)]
     grupos = [("Geral", linhas)]
@@ -440,7 +449,14 @@ def gerar_relatorio(
     results_dir, baselines_dir = Path(results_dir), Path(baselines_dir)
     arquivos = _arquivos(results_dir)
     commit_baseline = _baseline_commit(baselines_dir)
-    publicaveis = criterios_publicaveis(calibracao_path or results_dir / "calibracao_juiz.json")
+    cal_path = calibracao_path or results_dir / "calibracao_juiz.json"
+
+    def publicaveis(meta: ResultMeta | None) -> set[str]:
+        # Rodada sem envelope (a v0.3) não diz qual juiz usou: nada dela é publicável.
+        if meta is None:
+            return set()
+        return criterios_publicaveis(cal_path, juiz=meta.modelos.get("juiz", ""))
+
     secoes = [
         "# Resultados da avaliação",
         "<!-- Gerado por `make report` (python -m finrag.eval.report). Não edite à mão. -->",

@@ -104,6 +104,13 @@ def test_criterio_nao_calibrado_nao_aparece_como_numero(tmp_path):
     assert "3.00" not in respostas  # relevância não
     assert PENDENTE in respostas
 
+    # Calibração de outro juiz não vale para esta rodada.
+    meta_outro = _meta("calibracao", 0.1)
+    meta_outro.modelos = {"juiz": "anthropic:outro-juiz"}
+    gravar_json(results / "calibracao_juiz.json", meta_outro, calibracao)
+    respostas = _secao(_gerar(tmp_path, results), "## 3. Respostas")
+    assert "4.00" not in respostas
+
 
 def test_comparacao_com_baseline_usa_diferenca(tmp_path):
     results = tmp_path / "results"

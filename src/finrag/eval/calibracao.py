@@ -153,14 +153,20 @@ def _criterio(humanos: list[int], juiz: list[int]) -> CriterioCalibracao:
             motivo="indefinido: sem variância",
         )
     ic = None if inferior is None else [round(inferior, 4), round(superior, 4)]
-    publicavel = kappa >= KAPPA_MINIMO
+    # Kappa alto com poucos pares não basta: o IC fica largo demais para publicar (EVL-04).
+    if n < ROTULOS_MINIMOS:
+        motivo = f"só {n} pares julgados; EVL-04 pede {ROTULOS_MINIMOS}"
+    elif kappa < KAPPA_MINIMO:
+        motivo = f"kappa < {KAPPA_MINIMO}: revise a rubrica"
+    else:
+        motivo = None
     return CriterioCalibracao(
         n=n,
         kappa=round(kappa, 4),
         ic=ic,
         concordancia_exata=round(exata, 4),
-        publicavel=publicavel,
-        motivo=None if publicavel else f"kappa < {KAPPA_MINIMO}: revise a rubrica",
+        publicavel=motivo is None,
+        motivo=motivo,
     )
 
 
@@ -208,21 +214,33 @@ def calibrar(
             f"EVL-04 pede {ROTULOS_MINIMOS} rótulos; há {len(rotulos)}. "
             "O kappa foi calculado, mas o IC fica largo."
         )
+    criterios = {c: _criterio(*pares[c]) for c in CRITERIOS}
+    if budget.stopped:
+        # Rodada interrompida não julgou todos os rótulos: nada dela vira número publicado.
+        for c in criterios.values():
+            c.publicavel = False
+            c.motivo = f"calibração interrompida ({budget.stop_reason or 'custo'}); rode de novo"
     return Calibracao(
         n_rotulos=len(rotulos),
         juiz_invalidos=invalidos,
         custo_usd=round(custo, 6),
         aviso=aviso,
-        criterios={c: _criterio(*pares[c]) for c in CRITERIOS},
+        criterios=criterios,
     )
 
 
-def criterios_publicaveis(path: Path = RESULTADO_CALIBRACAO) -> set[str]:
-    """Critérios do juiz que podem virar número publicado. Sem calibração, nenhum."""
+def criterios_publicaveis(path: Path = RESULTADO_CALIBRACAO, juiz: str | None = None) -> set[str]:
+    """Critérios do juiz que podem virar número publicado. Sem calibração, nenhum.
+
+    Com `juiz` (o `meta.modelos["juiz"]` de uma rodada), a calibração só vale se foi feita com
+    esse mesmo juiz: o kappa de um modelo não diz nada sobre outro.
+    """
     path = Path(path)
     if not path.exists():
         return set()
-    _, dados = ler_json(path)
+    meta, dados = ler_json(path)
+    if juiz is not None and (meta is None or meta.modelos.get("juiz") != juiz):
+        return set()
     return {
         nome
         for nome, criterio in (dados.get("criterios") or {}).items()
