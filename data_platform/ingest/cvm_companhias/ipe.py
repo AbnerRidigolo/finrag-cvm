@@ -13,6 +13,7 @@ import re
 import zipfile
 from collections.abc import Callable
 from datetime import date
+from urllib.parse import parse_qs, urlsplit
 
 import pyarrow as pa
 
@@ -55,8 +56,23 @@ def _linha(r: dict[str, str], base: dict) -> dict:
         "protocolo_entrega": texto(r["Protocolo_Entrega"]),
         "versao": parse_int(r["Versao"]),
         "link_download": texto(r["Link_Download"]),
+        "num_sequencia": num_sequencia(r["Link_Download"]),
         **base,
     }
+
+
+def num_sequencia(link: str | None) -> int | None:
+    """Parâmetro `numSequencia` do link do rad.cvm.gov.br: identifica o documento (contrato v2).
+
+    O protocolo não serve: vem vazio em "Relatório Proventos" e se repete em documentos
+    distintos da mesma entrega. Sem o parâmetro, devolve None e a linha vai para a quarentena.
+    """
+    if not link:
+        return None
+    valores = parse_qs(urlsplit(link.strip()).query).get("numSequencia")
+    if not valores or not valores[0].strip().isdigit():
+        return None
+    return int(valores[0])
 
 
 def _do_universo(r: dict[str, str], filtro: FiltroUniverso) -> bool:
@@ -107,13 +123,15 @@ def ingest_ipe(
 
 
 def documentos_pendentes(
-    ipe: pa.Table, ja_processados: set[tuple[str, int]], universo: Universo
+    ipe: pa.Table, ja_processados: set[tuple[int, int]], universo: Universo
 ) -> pa.Table:
     """Linhas do IPE cujo documento ainda precisa ser baixado (DAT-09).
 
     Entram as categorias de `universo.ipe.categorias` (em "Dados Econômico-Financeiros", só os
     tipos de `tipos_dados_economicos`), entregues a partir de `universo.ipe.desde`. De cada
-    protocolo fica só a maior versão, e saem os `(protocolo, versao)` já processados.
+    protocolo fica só a maior versão (documentos distintos sob o mesmo protocolo e a mesma
+    versão ficam todos), e saem os `(num_sequencia, versao)` já processados. Sem protocolo,
+    o documento é o seu próprio grupo.
     """
     cfg = universo.ipe
     categorias, tipos = set(cfg.categorias), set(cfg.tipos_dados_economicos)
@@ -126,13 +144,18 @@ def documentos_pendentes(
         candidatas.append(i)
 
     protocolos = ipe.column("protocolo_entrega").to_pylist()
+    sequencias = ipe.column("num_sequencia").to_pylist()
     versoes = ipe.column("versao").to_pylist()
-    maior: dict[str, int] = {}
+
+    def grupo(i: int) -> tuple:
+        return ("p", protocolos[i]) if protocolos[i] else ("s", sequencias[i])
+
+    maior: dict[tuple, int] = {}
     for i in candidatas:
-        maior[protocolos[i]] = max(maior.get(protocolos[i], -1), versoes[i])
+        maior[grupo(i)] = max(maior.get(grupo(i), -1), versoes[i])
     manter = [
         i
         for i in candidatas
-        if versoes[i] == maior[protocolos[i]] and (protocolos[i], versoes[i]) not in ja_processados
+        if versoes[i] == maior[grupo(i)] and (sequencias[i], versoes[i]) not in ja_processados
     ]
     return ipe.take(pa.array(manter, pa.int64()))

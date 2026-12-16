@@ -86,8 +86,8 @@ def ultima_versao(linhas: list[dict], grupo: tuple[str, ...]) -> list[dict]:
 def gravar(store: ObjectStore, tabela: TabelaContrato, linhas: list[dict]) -> tuple[int, int]:
     """Aplica as regras do contrato e grava prata e quarentena.
 
-    Linha com coluna obrigatória vazia na fonte (no IPE, `Protocolo_Entrega` vem vazio em
-    "Relatório Proventos") vai para a quarentena com o motivo, em vez de derrubar a carga.
+    Linha com coluna obrigatória vazia (no IPE, um link sem `numSequencia`) vai para a
+    quarentena com o motivo, em vez de derrubar a carga.
     Depois vale a regra de chave duplicada do contrato. Devolve (prata, quarentena).
     """
     obrigatorias = [f.name for f in tabela.schema if not f.nullable]
