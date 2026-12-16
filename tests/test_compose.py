@@ -25,6 +25,35 @@ def test_perfis_dos_servicos():
     assert perfis["neo4j"] == {"full"}
 
 
+DADOS = {
+    "seaweedfs",
+    "postgres",
+    "airflow-init",
+    "airflow-api-server",
+    "airflow-scheduler",
+    "airflow-dag-processor",
+}
+
+
+def test_perfil_data_tem_s3_postgres_e_airflow_e_o_full_contem_o_data():
+    """INF-01, DAT-04: o perfil data traz a plataforma; o full é tudo, incluindo ela."""
+    for nome in DADOS:
+        perfis = set(COMPOSE["services"][nome].get("profiles", []))
+        assert perfis == {"data", "full"}, nome
+
+
+def test_core_nao_depende_de_nada_do_perfil_data():
+    """NFR-01: o core sobe sozinho; a API lê o ouro de amostra se o volume do ouro não existe."""
+    api = COMPOSE["services"]["api"]
+    obrigatorios = {
+        nome
+        for nome, d in (api.get("depends_on") or {}).items()
+        if not isinstance(d, dict) or d.get("required", True)
+    }
+    assert not obrigatorios & DADOS
+    assert "ouro_amostra" in str(api["environment"]["OURO_PATH"])
+
+
 def test_api_nao_exige_env():
     assert COMPOSE["services"]["api"]["env_file"] == [{"path": ".env", "required": False}]
 
