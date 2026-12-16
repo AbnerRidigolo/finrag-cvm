@@ -79,7 +79,9 @@ def run_dbt(
     from dbt.cli.main import dbtRunner
 
     env = dict(env or {})
-    with tempfile.TemporaryDirectory(prefix="finrag-dbt-") as tmp:
+    # O dbt pode manter o dbt.log aberto depois de uma falha; no Windows, a limpeza do
+    # diretório temporário não pode derrubar a chamada.
+    with tempfile.TemporaryDirectory(prefix="finrag-dbt-", ignore_cleanup_errors=True) as tmp:
         env.setdefault("DBT_TARGET_PATH", str(Path(tmp) / "target"))
         env.setdefault("DBT_LOG_PATH", str(Path(tmp) / "logs"))
         cli = [*args, "--project-dir", str(project_dir), "--profiles-dir", str(project_dir)]

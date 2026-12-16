@@ -5,7 +5,12 @@ models:
     description: "Companhias do universo: CNPJ, código CVM, nome, setor, plano de contas e tickers."
     columns:
       - name: cnpj_cia
+        data_tests:
+          - unique
+          - not_null
       - name: instituicao_financeira
+        data_tests:
+          - not_null
         description: "Verdadeiro quando a DRE 3.01 é 'Receitas da Intermediação Financeira' (decisão D2)."
       - name: tickers
         description: "Tickers do universo (seed universo_tickers) ou da amostra (universo_ficticio)."
@@ -16,8 +21,17 @@ models:
       valor está em reais (vl_conta x 1000 quando a escala é MIL).
     columns:
       - name: id_linha
+        data_tests:
+          - unique
+          - not_null
         description: "md5 da chave (companhia, documento, data, demonstração, exercício e conta)."
       - name: cnpj_cia
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_companhia')
+                field: cnpj_cia
 
   - name: fato_indicador_trimestral
     description: >
@@ -28,7 +42,15 @@ models:
       janela_roe_incompleta.
     columns:
       - name: cnpj_cia
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_companhia')
+                field: cnpj_cia
       - name: trimestre
+        data_tests:
+          - not_null
       - name: ebitda
         description: "ebit + abs(depreciacao_amortizacao); nulo sem DFC pelo método indireto e em bancos."
       - name: roe
@@ -38,17 +60,32 @@ models:
     description: "Classes da Resolução 175 com o fundo e o complemento do cad_fi. Uma linha por CNPJ de classe."
     columns:
       - name: cnpj_classe
+        data_tests:
+          - unique
+          - not_null
 
   - name: fato_cota_diaria
     description: "Informe diário por classe, subclasse e data."
     columns:
       - name: id_cota
+        data_tests:
+          - unique
+          - not_null
       - name: cnpj_fundo_classe
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_fundo_classe')
+                field: cnpj_classe
 
   - name: fato_macro
     description: "Séries do SGS: série, data, valor e unidade."
     columns:
       - name: id_ponto
+        data_tests:
+          - unique
+          - not_null
 
   - name: meta_fontes
     description: "Maior _data_ref de cada fonte da prata."

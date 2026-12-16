@@ -402,6 +402,7 @@ def _linhas_ipe() -> tuple[list[dict], list[dict]]:
             )
         ):
             protocolo = f"99{c.n:03d}{k:03d}"
+            num_sequencia = 990000 + c.n * 10 + k
             entrega = date(2025, 11, 3 + 7 * k + c.n)
             bronze = f"cvm_companhias/{DATA_REF.isoformat()}/ipe_cia_aberta_2025.zip"
             ipe.append(
@@ -418,7 +419,8 @@ def _linhas_ipe() -> tuple[list[dict], list[dict]]:
                     "tipo_apresentacao": "AP - Apresentação",
                     "protocolo_entrega": protocolo,
                     "versao": 1,
-                    "link_download": f"https://exemplo.invalid/ipe/{protocolo}",
+                    "link_download": f"https://exemplo.invalid/ipe?numSequencia={num_sequencia}",
+                    "num_sequencia": num_sequencia,
                     "_data_ref": DATA_REF,
                     "_bronze_key": bronze,
                 }
@@ -427,9 +429,11 @@ def _linhas_ipe() -> tuple[list[dict], list[dict]]:
             texto = None if escaneado else f"{c.denom_comerc}: {assunto}. Documento fictício."
             textos.append(
                 {
+                    "num_sequencia": num_sequencia,
                     "protocolo_entrega": protocolo,
                     "versao": 1,
                     "cnpj_cia": c.cnpj,
+                    "nome_cia": c.nome,
                     "categoria": categoria,
                     "tipo": None,
                     "assunto": assunto,
@@ -440,7 +444,7 @@ def _linhas_ipe() -> tuple[list[dict], list[dict]]:
                     "texto": texto,
                     "status": "sem_texto" if escaneado else "ok",
                     "_data_ref": DATA_REF,
-                    "_bronze_key": f"cvm_companhias/{DATA_REF.isoformat()}/ipe/{protocolo}.pdf",
+                    "_bronze_key": f"cvm_companhias/{DATA_REF}/ipe/{num_sequencia}_v1.pdf",
                 }
             )
     return ipe, textos
