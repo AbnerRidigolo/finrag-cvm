@@ -247,7 +247,7 @@ O repositório traz um **corpus de exemplo fictício** em `data/sample/`, usado 
 
 Os mesmos passos estão no `Makefile`: `index-real`, `dataset`, `eval-real`, `eval-answers` e `judge-control`.
 
-Para o grafo de fundos, `python -m finrag.pipeline download-cadastro` baixa o `cad_fi.csv` do [Portal de Dados Abertos da CVM](https://dados.cvm.gov.br/dataset/fi-cad) e `python -m finrag.pipeline graph-load data/raw/cad_fi.csv` carrega no Neo4j. Esse arquivo cobre os fundos **não adaptados** à Resolução CVM 175. Os adaptados vêm do `registro_fundo_classe.zip`, carregado por `python -m finrag.pipeline graph-load-registro <zip>` (ou `make graph-load-registro`), com as classes ligadas ao fundo. Gestor pessoa física não entra no grafo.
+Para o grafo de fundos, `python -m finrag.pipeline download-cadastro` baixa o `cad_fi.csv` do [Portal de Dados Abertos da CVM](https://dados.cvm.gov.br/dataset/fi-cad) e `python -m finrag.pipeline graph-load data/raw/cad_fi.csv` carrega no Neo4j. Esse arquivo cobre os fundos **não adaptados** à Resolução CVM 175. Os adaptados vêm do `registro_fundo_classe.zip`, carregado por `python -m finrag.pipeline graph-load-registro <zip>` (ou `make graph-load-registro`), com as classes ligadas ao fundo. Gestor pessoa física não entra no grafo. Um volume do Neo4j carregado pelo `graph-load` da v0.3 pode guardar gestores pessoa física de antes dessa regra (NFR-08): apague-o com `docker compose --profile full down -v` antes de recarregar.
 
 ## Resultados
 
