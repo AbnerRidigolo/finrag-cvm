@@ -122,3 +122,38 @@ def test_resposta_da_api_traz_texto_das_fontes_mas_nao_o_contexto(chunks, tmp_pa
     assert source["text"] == long_text
     assert len(source["excerpt"]) == 300 and source["title"] == "Longo"
     assert "latency_ms" in data["usage"]
+
+
+class _VersaoFixa:
+    def __init__(self, valor):
+        self.valor = valor
+
+    def atual(self):
+        return self.valor
+
+
+def test_resposta_traz_data_version_do_leitor(retriever):
+    """DAT-08: cada resposta diz de qual versão do ouro e do índice veio."""
+    agent = FinRAGAgent(ExtractiveLLM(), retriever, data_version=_VersaoFixa("abc123"))
+    assert agent.ask("O que é linha d'água?").data_version == "abc123"
+    client = TestClient(create_app(agent))
+    r = client.post("/ask", json={"question": "O que é linha d'água?"})
+    assert r.json()["data_version"] == "abc123"
+    assert r.headers["X-Data-Version"] == "abc123"
+
+
+def test_sem_leitor_data_version_e_nulo(retriever):
+    client = TestClient(create_app(FinRAGAgent(ExtractiveLLM(), retriever)))
+    r = client.post("/ask", json={"question": "O que é linha d'água?"})
+    assert r.json()["data_version"] is None
+    assert "X-Data-Version" not in r.headers
+
+
+def test_resposta_da_api_traz_data_version_da_amostra():
+    """O build_agent padrão lê o DuckDB de amostra versionado (DAT-08, DAT-10)."""
+    from finrag.config import Settings
+    from finrag.data_version import DataVersionReader
+
+    leitor = DataVersionReader(Settings().ouro_path)
+    valor = leitor.atual()
+    assert valor and len(valor) == 16

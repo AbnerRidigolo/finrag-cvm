@@ -15,7 +15,7 @@ import operator
 import re
 import time
 from collections.abc import Callable
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, Protocol, TypedDict
 
 from langgraph.graph import END, StateGraph
 
@@ -85,6 +85,12 @@ def _timed(stage: str, fn: Callable[[AgentState], dict]) -> Callable[[AgentState
     return wrapper
 
 
+class DataVersionSource(Protocol):
+    """Quem diz a versão dos dados servidos (ver finrag.data_version.DataVersionReader)."""
+
+    def atual(self) -> str | None: ...
+
+
 class FinRAGAgent:
     def __init__(
         self,
@@ -93,12 +99,14 @@ class FinRAGAgent:
         graph: GraphStore | None = None,
         top_k: int = 5,
         prices: dict[str, list[float]] | None = None,
+        data_version: DataVersionSource | None = None,
     ) -> None:
         self.llm = llm
         self.retriever = retriever
         self.graph = graph
         self.top_k = top_k
         self.prices = prices or {}
+        self.data_version = data_version
         self.app = self._build()
 
     def _route(self, state: AgentState) -> dict:
@@ -218,4 +226,5 @@ class FinRAGAgent:
             sources=sources,
             context=state.get("context", ""),
             usage=self._usage(state, elapsed),
+            data_version=self.data_version.atual() if self.data_version else None,
         )

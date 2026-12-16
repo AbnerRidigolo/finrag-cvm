@@ -2,6 +2,7 @@
 
 from finrag.agent import FinRAGAgent
 from finrag.config import Settings, get_settings
+from finrag.data_version import DataVersionReader
 from finrag.graph.store import GraphStore
 from finrag.llm import build_llm
 from finrag.retrieval.embeddings import build_embedder
@@ -49,5 +50,10 @@ def build_graph(settings: Settings | None = None) -> GraphStore | None:
 def build_agent(settings: Settings | None = None) -> FinRAGAgent:
     s = settings or get_settings()
     return FinRAGAgent(
-        build_llm(s), build_retriever(s), graph=build_graph(s), top_k=s.top_k, prices=s.llm_prices
+        build_llm(s),
+        build_retriever(s),
+        graph=build_graph(s),
+        top_k=s.top_k,
+        prices=s.llm_prices,
+        data_version=DataVersionReader(s.ouro_path),
     )
