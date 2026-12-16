@@ -132,7 +132,9 @@ def gravar_json(path: Path, meta: ResultMeta, dados: dict[str, Any]) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     corpo = {"meta": _dump_meta(meta), **dados}
-    path.write_text(json.dumps(corpo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(corpo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 def ler_json(path: Path) -> tuple[ResultMeta | None, dict[str, Any]]:
@@ -145,7 +147,7 @@ def gravar_markdown(path: Path, meta: ResultMeta, texto: str) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     cabecalho = MD_PREFIXO + json.dumps(_dump_meta(meta), ensure_ascii=False) + MD_SUFIXO
-    path.write_text(f"{cabecalho}\n{texto.rstrip()}\n", encoding="utf-8")
+    path.write_text(f"{cabecalho}\n{texto.rstrip()}\n", encoding="utf-8", newline="\n")
 
 
 def ler_markdown(path: Path) -> tuple[ResultMeta | None, str]:
