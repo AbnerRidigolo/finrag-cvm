@@ -203,3 +203,23 @@ def test_entrypoint_falha_sem_marcador_quando_a_indexacao_quebra(tmp_path):
     chamadas = _roda_entrypoint(tmp_path, chroma, {"FALHA_INDEX": "1"}, check=False)
     assert chamadas == [INDEX]  # não sobe a API sobre um índice quebrado
     assert not (chroma / MARCADOR).exists()
+
+
+def test_scheduler_tem_limite_de_memoria():
+    """DAT-09: a carga dos documentos derrubou o Docker inteiro por falta de memória.
+
+    As tasks rodam no contêiner do scheduler (LocalExecutor e `airflow dags test` via exec);
+    com o limite, o kernel mata a task e o resto do Docker segue de pé. O dbt do ouro tem
+    teto próprio no DuckDB (profiles.yml), abaixo deste.
+    """
+    limite = str(COMPOSE["services"]["airflow-scheduler"]["mem_limit"])
+    assert limite == "${AIRFLOW_SCHEDULER_MEM_LIMIT:-6g}"
+
+
+def test_duckdb_do_ouro_tem_teto_de_memoria():
+    perfil = yaml.safe_load(
+        (ROOT / "data_platform" / "dbt" / "profiles.yml").read_text(encoding="utf-8")
+    )
+    data = perfil["finrag_ouro"]["outputs"]["data"]
+    assert "DUCKDB_MEMORY_LIMIT" in data["settings"]["memory_limit"]
+    assert "'3GB'" in data["settings"]["memory_limit"]

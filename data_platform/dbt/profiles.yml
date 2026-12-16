@@ -19,6 +19,11 @@ finrag_ouro:
       path: "{{ env_var('OURO_PATH', 'data/gold/finrag.candidato.duckdb') }}"
       schema: ouro
       threads: 4
+      # Teto do DuckDB, abaixo do mem_limit do scheduler (6g no compose): sem ele, o build
+      # sobre 12 milhões de linhas do informe diário chegou a 5,7 GB. Acima do teto, o DuckDB
+      # grava em disco (temp_directory ao lado do arquivo) em vez de crescer.
+      settings:
+        memory_limit: "{{ env_var('DUCKDB_MEMORY_LIMIT', '3GB') }}"
       extensions:
         - httpfs
         - parquet

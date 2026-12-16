@@ -116,6 +116,10 @@ services:
   airflow-scheduler:
     <<: *airflow
     command: ["scheduler"]
+    # As tasks rodam aqui (LocalExecutor e `airflow dags test` via exec). Sem limite, a carga
+    # dos documentos do IPE derrubou o Docker inteiro em 2026-12-16; com ele, o kernel mata só
+    # a task. O dbt do ouro chegou a 5,7 GB e tem teto próprio no DuckDB (3 GB, profiles.yml).
+    mem_limit: ${AIRFLOW_SCHEDULER_MEM_LIMIT:-6g}
     healthcheck:
       test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
       interval: 30s
