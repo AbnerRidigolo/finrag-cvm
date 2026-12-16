@@ -19,7 +19,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e ".[dev]"
+      # O extra data traz o dbt-duckdb: os testes marcados dbt rodam o dbt build de verdade sobre
+      # as fixtures do contrato, e o test_amostra confere que o ouro de amostra está em dia (DAT-10).
+      - run: pip install -e ".[dev,data]"
       - run: ruff check src tests data_platform scripts
       - run: ruff format --check src tests data_platform scripts
       - run: pytest --cov=finrag --cov-report=term-missing
@@ -63,6 +65,7 @@ jobs:
           docker compose --profile core config -q
           docker compose --profile obs config -q
           docker compose --profile full config -q
+          docker compose --profile data config -q
       - name: Sobe o perfil core sem .env e sem chave (NFR-01, INF-01)
         run: |
           test ! -e .env
