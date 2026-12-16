@@ -23,6 +23,7 @@ select
     f.tipo_pessoa_gestor,
     f.cnpj_gestor,
     f.gestor,
+    f.n_gestores,
     cad.classe as classe_cad_fi,
     cad.classe_anbima as classe_anbima_cad_fi,
     cad.taxa_adm,

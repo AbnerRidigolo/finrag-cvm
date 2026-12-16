@@ -111,19 +111,21 @@ def test_cadastro_idempotente(store):
     assert store.exists(BUCKET_BRONZE, "cvm_fundos/2026-12-15/cad_fi.csv")
 
 
-def test_chave_repetida_da_fonte_vai_para_a_quarentena(store):
+def test_cogestao_e_par_facfif_fif_entram_pela_chave_v2(store):
+    """Contrato cvm_fundos v2: o gestor está na chave do registro_fundo, o tipo na do cad_fi."""
     rel = ingest_cadastro(store, DATA_REF, fetch=_fonte().__getitem__)
-    # Cogestão: o fundo 4 aparece uma vez por gestor; o contrato pede uma linha por fundo.
-    assert 4 not in {r["id_registro_fundo"] for r in _prata(store, REGISTRO_FUNDO)}
-    assert rel.quarentena["registro_fundo"] == 2
-    # cad_fi: mesmo CNPJ e DT_REG com TP_FUNDO diferente.
-    assert "55555555000155" not in {r["cnpj_fundo"] for r in _prata(store, CAD_FI)}
-    assert rel.quarentena["cad_fi"] == 2
+    fundo4 = [r for r in _prata(store, REGISTRO_FUNDO) if r["id_registro_fundo"] == 4]
+    assert len(fundo4) == 2  # um por gestor
+    assert len({r["cnpj_gestor"] for r in fundo4}) == 2
+    assert rel.quarentena.get("registro_fundo", 0) == 0
+    tipos = {r["tp_fundo"] for r in _prata(store, CAD_FI) if r["cnpj_fundo"] == "55555555000155"}
+    assert len(tipos) == 2
+    assert rel.quarentena.get("cad_fi", 0) == 0
     assert rel.linhas == {
-        "registro_fundo": 3,
+        "registro_fundo": 5,
         "registro_classe": 4,
         "registro_subclasse": 1,
-        "cad_fi": 2,
+        "cad_fi": 4,
     }
 
 

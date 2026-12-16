@@ -11,7 +11,7 @@
 # jeito. Nenhum desses campos entra na prata: o nome do diretor é descartado, e o documento do
 # gestor só entra quando o gestor é pessoa jurídica.
 fonte: cvm_fundos
-versao: 1
+versao: 2
 tabelas:
   inf_diario:
     caminho: cvm_fundos/inf_diario/ano_mes={ano_mes}/data.parquet
@@ -35,7 +35,10 @@ tabelas:
   registro_fundo:
     caminho: cvm_fundos/registro_fundo/data.parquet
     particao: null
-    chave: [id_registro_fundo]
+    # Versão 2: fundo cogerido aparece uma vez por gestor na fonte (1.064 ids em 2.212 linhas na
+    # carga de 2026-12-15; em 1.053 só o gestor muda). A chave inclui o gestor. Gestor pessoa
+    # física fica nulo (NFR-08), então dois gestores PF do mesmo fundo colapsam numa linha.
+    chave: [id_registro_fundo, cnpj_gestor]
     colunas:
       - {nome: id_registro_fundo, tipo: int64, nulo: false, origem: ID_Registro_Fundo}
       - {nome: cnpj_fundo, tipo: string, nulo: false, origem: CNPJ_Fundo, regra: digitos14}
@@ -107,7 +110,9 @@ tabelas:
     # cad_fi.csv: o cadastro anterior à Resolução 175, ainda publicado. Usado pelo grafo atual.
     caminho: cvm_fundos/cad_fi/data.parquet
     particao: null
-    chave: [cnpj_fundo, dt_reg]
+    # Versão 2: o cad_fi repete CNPJ e data de registro em pares FACFIF/FIF; o tipo entra na
+    # chave. Ainda sobram 411 grupos divergentes, que ficam na quarentena (só 21 fundos ativos).
+    chave: [cnpj_fundo, tp_fundo, dt_reg]
     colunas:
       - {nome: tp_fundo, tipo: string, nulo: true, origem: TP_FUNDO}
       - {nome: cnpj_fundo, tipo: string, nulo: false, origem: CNPJ_FUNDO, regra: digitos14}
