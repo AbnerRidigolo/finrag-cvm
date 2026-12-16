@@ -53,6 +53,8 @@ Sem avaliação do conjunto difícil ainda.
 | `abstencao_desafio.cobertura` | 0.5000 | maior_melhor | 0.0 |
 | `abstencao_desafio.corretas` | 1.0000 | maior_melhor | 0.0 |
 | `abstencao_desafio.indevidas` | 0.0000 | menor_melhor | 0.0 |
+| `ouro_amostra.em_dia` | 1.0000 | maior_melhor | 0.0 |
+| `ouro_amostra.tabelas` | 6.0000 | maior_melhor | 0.0 |
 | `recuperacao_ficticia.denso.hit1` | 0.7000 | maior_melhor | 0.0 |
 | `recuperacao_ficticia.denso.hit5` | 1.0000 | maior_melhor | 0.0 |
 | `recuperacao_ficticia.denso.mrr5` | 0.8200 | maior_melhor | 0.0 |

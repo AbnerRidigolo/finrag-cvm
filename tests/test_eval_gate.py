@@ -79,3 +79,10 @@ def test_update_preserva_direcao_e_tolerancia_e_check_passa(tmp_path, monkeypatc
 
 def test_gates_versionado_passa():
     assert gate.main(["check"]) == 0
+
+
+def test_coletor_ouro_amostra():
+    """O data_version gravado na amostra bate com o conteúdo e as tabelas do ouro estão lá."""
+    m = gate.ouro_amostra()
+    assert m["em_dia"] == 1.0
+    assert m["tabelas"] >= 6

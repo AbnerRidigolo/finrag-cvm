@@ -16,7 +16,10 @@ Nesta fase:
 - `abstencao_desafio`: abstenções corretas e indevidas e cobertura das evidências em
   `data/eval/challenge_questions.jsonl`, com o agente extrativo.
 
-O coletor `ouro_amostra` (testes dbt no DuckDB de amostra) é registrado pelo integrador.
+- `ouro_amostra`: o `data_version` gravado no DuckDB de amostra bate com o conteúdo (ninguém
+  editou o arquivo sem regerar) e quantas tabelas o ouro tem. Só precisa do duckdb. Regerar a
+  amostra pelo dbt e comparar fica no `test_amostra_versionada_em_dia`, que o CI roda com o
+  extra `data`.
 
 `update` regrava os valores atuais. Use só depois de uma melhoria revisada, e justifique no
 commit: baixar um valor do gate é aceitar uma regressão.
@@ -97,9 +100,32 @@ def abstencao_desafio() -> dict[str, float]:
     }
 
 
+def ouro_amostra() -> dict[str, float]:
+    import duckdb
+
+    from data_platform.gold.data_version import compute_data_version, ler_data_version
+    from finrag.config import Settings
+
+    path = Settings().ouro_path
+    gravado = ler_data_version(path)
+    con = duckdb.connect(str(path), read_only=True)
+    try:
+        (tabelas,) = con.execute(
+            "select count(*) from information_schema.tables "
+            "where table_schema = 'ouro' and table_name not like 'meta_%'"
+        ).fetchone()
+    finally:
+        con.close()
+    return {
+        "em_dia": float(gravado is not None and compute_data_version(path) == gravado),
+        "tabelas": float(tabelas),
+    }
+
+
 COLETORES: dict[str, Callable[[], dict[str, float]]] = {
     "recuperacao_ficticia": recuperacao_ficticia,
     "abstencao_desafio": abstencao_desafio,
+    "ouro_amostra": ouro_amostra,
 }
 # Métricas em que subir é piorar. As demais são maior_melhor.
 MENOR_MELHOR: set[str] = {"abstencao_desafio.indevidas"}

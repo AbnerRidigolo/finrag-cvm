@@ -14,6 +14,16 @@
     "direcao": "menor_melhor",
     "tolerancia": 0.0
   },
+  "ouro_amostra.em_dia": {
+    "valor": 1.0,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
+  "ouro_amostra.tabelas": {
+    "valor": 6.0,
+    "direcao": "maior_melhor",
+    "tolerancia": 0.0
+  },
   "recuperacao_ficticia.denso.hit1": {
     "valor": 0.7,
     "direcao": "maior_melhor",
