@@ -1,4 +1,4 @@
-.PHONY: install dev lint test index demo api eval up up-core down baseline-verify validate-sets graph-load download index-real dataset eval-real eval-answers judge-control
+.PHONY: install dev lint test index demo api eval up up-core down baseline-verify validate-sets graph-load download index-real dataset eval-real eval-answers judge-control gate gate-update report hard-eval preparar-calibracao calibrar
 
 install:
 	pip install -e ".[all]"
@@ -57,6 +57,24 @@ judge-control:
 
 baseline-verify: ## Confere os hashes da baseline v0.3 congelada (NFR-04)
 	python -m finrag.eval.baseline verify --version v0.3
+
+gate: ## Gate de regressão offline: métricas determinísticas contra data/eval/gates.json (EVL-09)
+	python -m finrag.eval.gate check
+
+gate-update: ## Regrava gates.json com os valores atuais; só depois de uma melhoria revisada
+	python -m finrag.eval.gate update
+
+report: ## Gera docs/results.md a partir de data/eval/results e da baseline (EVL-10)
+	python -m finrag.eval.report
+
+hard-eval: ## Conjunto difícil, offline (sem juiz). Com chaves: tire --offline e mantenha o teto
+	python -m finrag.eval.hard_eval data/eval/sets/hard.jsonl --offline
+
+preparar-calibracao: ## Monta para_rotular.jsonl a partir de um resultado de avaliação (EVL-04)
+	python -m finrag.eval.calibracao preparar --de data/eval/results/hard_eval.jsonl -n 100
+
+calibrar: ## Kappa do juiz contra os rótulos do Abner, com teto de custo (EVL-04, NFR-03)
+	python -m finrag.eval.calibracao calibrar --max-cost 0.50
 
 validate-sets: ## Valida os conjuntos de data/eval/sets contra o schema EvalCase (EVL-01)
 	python -m finrag.eval.datasets validate data/eval/sets

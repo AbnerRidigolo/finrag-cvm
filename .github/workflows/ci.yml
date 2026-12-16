@@ -32,6 +32,12 @@ jobs:
           python -m finrag.pipeline index data/sample/docs
           python -m finrag.eval.retrieval_eval data/eval/questions.jsonl
           python -m finrag.eval.challenge_eval data/eval/challenge_questions.jsonl --verify-abstention
+      - name: Gate de regressão offline (EVL-09)
+        run: python -m finrag.eval.gate check
+      - name: docs/results.md em dia (EVL-10)
+        run: |
+          python -m finrag.eval.report
+          git diff --exit-code docs/results.md
 
   secrets:
     runs-on: ubuntu-latest

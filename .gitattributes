@@ -1,3 +1,5 @@
 # Hashes da baseline (NFR-04) dependem dos bytes exatos: LF em qualquer sistema.
 data/eval/** text eol=lf
 *.sh text eol=lf
+# Gerado por make report e conferido no CI com git diff (EVL-10).
+docs/results.md text eol=lf
