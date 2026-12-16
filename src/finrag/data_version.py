@@ -56,5 +56,7 @@ class DataVersionReader:
             agora = self._clock()
             if self._lido_em is None or agora - self._lido_em >= self.ttl_s:
                 self._valor = self._ler()
-                self._lido_em = agora
+                # None (sem ouro ou erro transitório) não fica em cache: o ouro promovido logo
+                # depois aparece na próxima resposta, e não 60 s depois.
+                self._lido_em = agora if self._valor is not None else None
             return self._valor

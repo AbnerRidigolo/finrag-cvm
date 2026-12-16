@@ -207,3 +207,11 @@ def test_quarentena_de_mes_fechado_sobrevive_a_carga_seguinte(store):
         io.BytesIO(store.get(BUCKET_PRATA, "cvm_fundos/_quarentena/inf_diario.parquet"))
     )
     assert q.column("ano_mes").to_pylist() == [202610]
+
+
+def test_data_ref_antiga_nao_apaga_particoes_mais_novas(store):
+    """Reprocessar uma data antiga não pode apagar meses mais novos que a janela dela."""
+    arquivos = {m: _zip(m, _linhas(m)) for m in (202610, 202611, 202612)}
+    ingest_inf_diario(store, DATA_REF, _universo(2), fetch=Fonte(arquivos))
+    ingest_inf_diario(store, date(2026, 11, 15), _universo(2), fetch=Fonte(arquivos))
+    assert any("ano_mes=202612" in k for k in _particoes(store))

@@ -62,3 +62,15 @@ def test_arquivo_sem_tabela_devolve_none(tmp_path):
     p = tmp_path / "vazio.duckdb"
     duckdb.connect(str(p)).close()
     assert DataVersionReader(p).atual() is None
+
+
+def test_none_nao_fica_em_cache(tmp_path):
+    """Sem ouro (ou com erro transitório) não guarda o None por 60 s: o ouro promovido logo
+    depois já aparece na resposta seguinte."""
+    p = tmp_path / "ouro.duckdb"
+    relogio = Relogio()
+    leitor = DataVersionReader(p, ttl_s=60, clock=relogio)
+    assert leitor.atual() is None
+    _ouro(p, [("aaaa", "2026-12-14 10:00:00")])
+    relogio.t = 1
+    assert leitor.atual() == "aaaa"

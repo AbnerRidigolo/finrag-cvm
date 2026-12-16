@@ -26,6 +26,7 @@ from data_platform.common.normalize import (
 from data_platform.common.storage import (
     BUCKET_BRONZE,
     BronzeConflict,
+    LocalObjectStore,
     bronze_obter,
     bronze_put,
     read_prata,
@@ -226,3 +227,10 @@ def test_bronze_obter_relê_o_que_ja_existe_sem_rede(store):
     assert (a.data, b.data) == (b"versao 1", b"versao 1")
     assert (a.created, b.created) == (True, False) and a.key == b.key
     assert chamadas == ["u"]
+
+
+@pytest.mark.parametrize("chave", ["C:/x", "C:x", "../x", "/x", "a/../../x"])
+def test_local_store_recusa_chave_fora_da_raiz(tmp_path, chave):
+    s = LocalObjectStore(tmp_path / "s3")
+    with pytest.raises(ValueError):
+        s.put("finrag-bronze", chave, b"x")

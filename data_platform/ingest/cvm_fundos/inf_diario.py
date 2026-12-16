@@ -208,7 +208,9 @@ def ingest_inf_diario(
 
     janela = set(meses)
     for ano_mes, k in _particoes(store).items():
-        if ano_mes not in janela:
+        # Só sai o que ficou para trás da janela. Um mês mais novo que ela vem de uma data_ref
+        # posterior, e reprocessar uma data antiga não pode apagá-lo.
+        if ano_mes < min(janela):
             store.delete(BUCKET_PRATA, k)
             logger.info("partição %s fora da janela: removida", ano_mes)
 
@@ -216,7 +218,7 @@ def ingest_inf_diario(
     # e as dos meses que saíram da janela são descartadas.
     anterior = _quarentena_anterior(store)
     fica = pc.and_(
-        pc.is_in(anterior.column("ano_mes"), value_set=pa.array(sorted(janela), pa.int32())),
+        pc.greater_equal(anterior.column("ano_mes"), pa.scalar(min(janela), pa.int32())),
         pc.invert(
             pc.is_in(
                 anterior.column("ano_mes"), value_set=pa.array(sorted(processados), pa.int32())

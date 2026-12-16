@@ -146,3 +146,16 @@ def test_cli_graph_load_registro(zip_registro, monkeypatch, capsys):
     cmd_graph_load_registro(str(zip_registro))
     assert len(grafo.records) == 4 and grafo.fechado
     assert "4 classes carregadas" in capsys.readouterr().out
+
+
+def test_gestor_pj_sem_documento_nao_vira_no_fantasma():
+    """Sem documento, `zfill` daria 00000000000000 e ligaria esses fundos todos a um gestor só."""
+    from finrag.graph.registro import _gestor
+
+    assert _gestor({"Tipo_Pessoa_Gestor": "PJ", "CPF_CNPJ_Gestor": " ", "Gestor": "X"}) == (
+        None,
+        None,
+    )
+    assert _gestor(
+        {"Tipo_Pessoa_Gestor": "PJ", "CPF_CNPJ_Gestor": "1.234.567/0001-89", "Gestor": " Y "}
+    ) == ("01234567000189", "Y")

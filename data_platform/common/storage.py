@@ -42,9 +42,12 @@ class LocalObjectStore:
         self.root = Path(root)
 
     def _path(self, bucket: str, key: str) -> Path:
-        if key.startswith("/") or ".." in Path(key).parts:
+        base = (self.root / bucket).resolve()
+        p = (base / key).resolve()
+        # `..`, caminho absoluto e letra de drive do Windows (C:/x, C:x) saem de `base`.
+        if key.startswith("/") or Path(key).drive or not p.is_relative_to(base):
             raise ValueError(f"chave inválida: {key!r}")
-        return self.root / bucket / key
+        return p
 
     def exists(self, bucket: str, key: str) -> bool:
         return self._path(bucket, key).is_file()

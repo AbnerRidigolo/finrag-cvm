@@ -90,7 +90,11 @@ def _arquivos(path_or_zip: Path) -> dict[str, bytes]:
 def _gestor(r: dict[str, str]) -> tuple[str | None, str | None]:
     if r["Tipo_Pessoa_Gestor"].strip().upper() != "PJ":
         return None, None
-    return only_digits(r["CPF_CNPJ_Gestor"]).zfill(14), r["Gestor"].strip()
+    documento = only_digits(r["CPF_CNPJ_Gestor"])
+    if not documento or len(documento) > 14:
+        # Sem documento, zfill daria 00000000000000: um gestor fantasma ligado a esses fundos.
+        return None, None
+    return documento.zfill(14), r["Gestor"].strip()
 
 
 def read_registro(path_or_zip: str | Path, only_active: bool = True) -> list[ClasseRecord]:
