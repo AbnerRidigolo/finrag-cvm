@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from data_platform.common.config import Serie, Universo, load_sgs_series, load_universo
+from data_platform.common.contexto import data_ref_do_contexto  # noqa: F401 (a DAG usa)
 from data_platform.common.http import Fetch
 from data_platform.common.http import fetch as http_fetch
 from data_platform.common.storage import ObjectStore, store_from_env

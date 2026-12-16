@@ -1,4 +1,4 @@
-.PHONY: install dev lint test index demo api eval up up-core down baseline-verify validate-sets graph-load download index-real dataset eval-real eval-answers judge-control gate gate-update report hard-eval preparar-calibracao calibrar
+.PHONY: install dev lint test index demo api eval up up-core down baseline-verify validate-sets graph-load graph-load-registro download index-real dataset eval-real eval-answers judge-control data-up data-down sample-gold dbt-test dags-test data-e2e gate gate-update report hard-eval preparar-calibracao calibrar
 
 install:
 	pip install -e ".[all]"
@@ -33,6 +33,27 @@ up-core:
 
 down:
 	docker compose --profile full down
+
+data-up: ## Plataforma de dados: S3 local, Postgres e Airflow em http://127.0.0.1:8080 (INF-01)
+	docker compose --profile data up -d --build --wait
+
+data-down:
+	docker compose --profile data down
+
+sample-gold: ## Regera o DuckDB ouro de amostra a partir das fixtures fictícias (DAT-10)
+	python -m data_platform.gold.amostra
+
+dbt-test: ## dbt build e checagens de domínio sobre as fixtures do contrato (DAT-06, DAT-07)
+	pytest -m dbt tests/data_platform
+
+dags-test: ## Importa as DAGs dentro da imagem do Airflow (precisa de make data-up)
+	docker compose --profile data exec -T airflow-scheduler python -m pytest -q -p no:cacheprovider -m airflow tests/data_platform
+
+data-e2e: ## Roda as DAGs de ponta a ponta com o universo de universo.yaml (precisa de make data-up)
+	sh scripts/data_e2e.sh
+
+graph-load-registro: ## Carrega no Neo4j as classes do registro_fundo_classe (DAT-11)
+	python -m finrag.pipeline graph-load-registro data/raw/registro_fundo_classe.zip
 
 graph-load:
 	python -m finrag.pipeline graph-load data/sample/cad_fi_exemplo.csv

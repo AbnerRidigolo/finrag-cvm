@@ -18,7 +18,8 @@ def test_dag_ouro_importa():
     assert dag.dag_id == "ouro"
     assert [t.task_id for t in dag.tasks] == ["promover_ouro"]
     outlets = [a.uri for a in dag.tasks[0].outlets]
-    assert outlets == ["duckdb://ouro"]
+    # O Airflow normaliza URI sem caminho com uma barra no fim (duckdb://ouro/).
+    assert [u.rstrip("/") for u in outlets] == ["duckdb://ouro"]
 
 
 def test_dag_ouro_tem_sintaxe_valida():

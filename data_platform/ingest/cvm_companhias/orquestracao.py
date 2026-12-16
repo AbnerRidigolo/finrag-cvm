@@ -8,11 +8,11 @@ Cada função devolve um dicionário pequeno, que vai para o XCom e para o log.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
-from datetime import date, datetime
-from typing import Any
+from collections.abc import Callable
+from datetime import date
 
 from data_platform.common.config import Universo, load_universo
+from data_platform.common.contexto import data_ref_do_contexto  # noqa: F401 (as DAGs usam)
 from data_platform.common.http import fetch as http_fetch
 from data_platform.common.storage import BUCKET_PRATA, ObjectStore, read_prata, store_from_env
 from data_platform.ingest.cvm_companhias.cadastro import ingest_companhias
@@ -32,18 +32,6 @@ ASSET_PRATA = "s3://finrag-prata/cvm_companhias"
 ASSET_RELEASES = f"chroma://{COLECAO_RELEASES}"
 
 Fetch = Callable[[str], bytes]
-
-
-def data_ref_do_contexto(context: Mapping[str, Any]) -> date:
-    """`logical_date` da execução. No Airflow 3 ela é nula em execução manual sem data;
-    aí vale `dag_run.run_after`."""
-    momento: datetime | None = context.get("logical_date")
-    if momento is None:
-        dag_run = context.get("dag_run")
-        momento = getattr(dag_run, "run_after", None)
-    if momento is None:
-        raise ValueError("contexto sem logical_date nem dag_run.run_after")
-    return momento.date()
 
 
 def _ambiente(store: ObjectStore | None, universo: Universo | None) -> tuple[ObjectStore, Universo]:

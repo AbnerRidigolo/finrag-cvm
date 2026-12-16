@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import logging
 import tempfile
-from collections.abc import Callable, Mapping
-from datetime import date, datetime
+from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from data_platform.common.config import Universo, load_universo
+from data_platform.common.contexto import data_ref_do_contexto  # noqa: F401 (as DAGs usam)
 from data_platform.common.http import Fetch
 from data_platform.common.http import fetch as http_fetch
 from data_platform.common.storage import BUCKET_BRONZE, ObjectStore, bronze_key, store_from_env
@@ -26,18 +27,6 @@ logger = logging.getLogger(__name__)
 
 ASSET_PRATA = "s3://finrag-prata/cvm_fundos"
 REGISTRO_ZIP = "registro_fundo_classe.zip"
-
-
-def data_ref_do_contexto(context: Mapping[str, Any]) -> date:
-    """`logical_date` da execução. No Airflow 3 ela é nula em execução manual sem data;
-    aí vale `dag_run.run_after`."""
-    momento: datetime | None = context.get("logical_date")
-    if momento is None:
-        dag_run = context.get("dag_run")
-        momento = getattr(dag_run, "run_after", None)
-    if momento is None:
-        raise ValueError("contexto sem logical_date nem dag_run.run_after")
-    return momento.date()
 
 
 def registrar(rel: dict) -> dict:

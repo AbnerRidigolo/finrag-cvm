@@ -138,7 +138,7 @@ def test_dags_importam_sem_erro_e_tem_tasks_esperadas():
     except ImportError:  # pragma: no cover
         from airflow.models.dagbag import DagBag
 
-    bag = DagBag(dag_folder=str(DAGS), include_examples=False)
+    bag = DagBag(dag_folder=str(DAGS))  # Airflow 3: sem include_examples (LOAD_EXAMPLES=false)
     assert bag.import_errors == {}
     esperado = {
         "cvm_fundos_inf_diario": {"ingerir_inf_diario"},
