@@ -293,3 +293,14 @@ def test_valor_e_decimal_sem_float(store):
     tabela = read_prata(store, DEMONSTRACAO)
     assert str(tabela.schema.field("valor").type) == "decimal128(38, 4)"
     assert pc.sum(tabela.column("valor")).as_py() > 0
+
+
+def test_retry_na_mesma_data_com_zip_republicado_nao_conflita(store):
+    """A CVM republicou o zip entre a primeira tentativa e o retry: a segunda execução relê o
+    bronze da data_ref e dá o mesmo resultado (DAT-03)."""
+    r1 = _rodar(store)
+    prata1 = store.get(BUCKET_PRATA, DEMONSTRACAO.caminho())
+    novo_bpa = _csv(CAB_BP, [_bp(WEG, "2024-12-31", 1, "1", "9.0000000000")])
+    r2 = _rodar(store, fetch=_fetch(dfp=_dfp_2024(**{"dfp_cia_aberta_BPA_con_2024.csv": novo_bpa})))
+    assert r2.bronze_novos == 0 and r2.linhas == r1.linhas
+    assert store.get(BUCKET_PRATA, DEMONSTRACAO.caminho()) == prata1

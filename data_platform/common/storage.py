@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import io
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -177,6 +178,30 @@ def bronze_put(
         return BronzeResult(key, sha, created=False)
     store.put(BUCKET_BRONZE, key, data)
     return BronzeResult(key, sha, created=True)
+
+
+@dataclass(frozen=True)
+class BronzeObtido:
+    key: str
+    data: bytes
+    created: bool
+
+
+def bronze_obter(
+    store: ObjectStore, fonte: str, data_ref: date, nome: str, baixar: Callable[[], bytes]
+) -> BronzeObtido:
+    """O arquivo `nome` desta `data_ref`: relido do bronze se já existe, senão baixado e gravado.
+
+    Um retry ou uma reexecução na mesma `data_ref` não vai à rede. A CVM republica os zips do ano
+    corrente ao longo do dia; baixar de novo daria outro conteúdo na mesma chave e um
+    BronzeConflict, e a `data_ref` ficaria impossível de reprocessar (DAT-03).
+    """
+    key = bronze_key(fonte, data_ref, nome)
+    if store.exists(BUCKET_BRONZE, key):
+        return BronzeObtido(key, store.get(BUCKET_BRONZE, key), created=False)
+    data = baixar()
+    res = bronze_put(store, fonte, data_ref, nome, data)
+    return BronzeObtido(res.key, data, res.created)
 
 
 def _parquet_bytes(table: pa.Table) -> bytes:

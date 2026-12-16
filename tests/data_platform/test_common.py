@@ -26,6 +26,7 @@ from data_platform.common.normalize import (
 from data_platform.common.storage import (
     BUCKET_BRONZE,
     BronzeConflict,
+    bronze_obter,
     bronze_put,
     read_prata,
     write_prata,
@@ -209,3 +210,19 @@ def test_sgs_series_tem_selic_cdi_ipca_dolar():
     assert {s.codigo for s in series.values()} == {11, 12, 432, 433, 1}
     assert series["ipca"].periodicidade == "mensal"
     assert series["selic"].periodicidade == "diaria"
+
+
+def test_bronze_obter_relê_o_que_ja_existe_sem_rede(store):
+    """Retry na mesma data_ref não baixa de novo: a CVM republica os zips do ano ao longo do
+    dia, e um conteúdo novo na mesma chave seria BronzeConflict (DAT-03)."""
+    chamadas = []
+
+    def fetch(url):
+        chamadas.append(url)
+        return f"versao {len(chamadas)}".encode()
+
+    a = bronze_obter(store, "cvm", date(2026, 12, 15), "x.zip", lambda: fetch("u"))
+    b = bronze_obter(store, "cvm", date(2026, 12, 15), "x.zip", lambda: fetch("u"))
+    assert (a.data, b.data) == (b"versao 1", b"versao 1")
+    assert (a.created, b.created) == (True, False) and a.key == b.key
+    assert chamadas == ["u"]

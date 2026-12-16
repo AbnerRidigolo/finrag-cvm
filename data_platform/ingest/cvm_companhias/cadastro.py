@@ -17,7 +17,7 @@ from data_platform.common.contracts import load_contract
 from data_platform.common.http import fetch as http_fetch
 from data_platform.common.normalize import digitos14, parse_int, texto
 from data_platform.common.report import IngestReport
-from data_platform.common.storage import BUCKET_BRONZE, ObjectStore, bronze_put
+from data_platform.common.storage import BUCKET_BRONZE, ObjectStore, bronze_obter
 from data_platform.ingest.cvm_companhias import FONTE
 from data_platform.ingest.cvm_companhias._comum import gravar, ler_csv, linhagem
 
@@ -36,7 +36,7 @@ def ingest_companhias(
     fetch: Callable[[str], bytes] = http_fetch,
 ) -> IngestReport:
     rel = IngestReport(fonte=f"{FONTE}.companhia", data_ref=data_ref)
-    res = bronze_put(store, FONTE, data_ref, NOME_BRONZE, fetch(URL_CAD))
+    res = bronze_obter(store, FONTE, data_ref, NOME_BRONZE, lambda: fetch(URL_CAD))
     rel.arquivos, rel.bronze_novos = 1, int(res.created)
 
     cd_por_cnpj = {c.cnpj: c.cd_cvm for c in universo.companhias}

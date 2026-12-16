@@ -276,3 +276,19 @@ def test_link_sem_num_sequencia_vai_para_quarentena_com_motivo(store):
     assert rel.linhas["ipe"] == 2 and rel.quarentena["ipe"] == 1
     q = pq.read_table(io.BytesIO(store.get(BUCKET_PRATA, "cvm_companhias/_quarentena/ipe.parquet")))
     assert q.column("motivo").to_pylist() == ["coluna obrigatória vazia na fonte: num_sequencia"]
+
+
+def test_ipe_retry_com_zip_republicado_nao_conflita(store):
+    r1 = ingest_ipe(store, DATA_REF, _universo(), fetch=_fetch_ipe())
+    outro = _fetch_ipe([*IPE_2025, _ipe(assunto="Novo", n=1336999)])
+    r2 = ingest_ipe(store, DATA_REF, _universo(), fetch=outro)
+    assert r2.linhas == r1.linhas and r2.bronze_novos == 0
+
+
+def test_cadastro_retry_com_csv_republicado_nao_conflita(store):
+    cad1 = _csv(CAB_CAD, [_cad("84.429.695/0001-11", "WEG SA", "5410")])
+    cad2 = _csv(CAB_CAD, [_cad("84.429.695/0001-11", "WEG S.A.", "5410")])
+    ingest_companhias(store, DATA_REF, _universo(), fetch=FakeFetch({URL_CAD: cad1}))
+    rel = ingest_companhias(store, DATA_REF, _universo(), fetch=FakeFetch({URL_CAD: cad2}))
+    assert rel.bronze_novos == 0
+    assert read_prata(store, COMPANHIA).to_pylist()[0]["denom_social"] == "WEG SA"

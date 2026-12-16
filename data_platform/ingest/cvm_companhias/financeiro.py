@@ -14,13 +14,14 @@ import zipfile
 from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
+from functools import partial
 
 from data_platform.common.config import Universo
 from data_platform.common.contracts import load_contract
 from data_platform.common.http import fetch as http_fetch
 from data_platform.common.normalize import parse_date, parse_int, sim_nao, texto
 from data_platform.common.report import IngestReport
-from data_platform.common.storage import BUCKET_BRONZE, ObjectStore, bronze_put
+from data_platform.common.storage import BUCKET_BRONZE, ObjectStore, bronze_obter
 from data_platform.ingest.cvm_companhias import FONTE
 from data_platform.ingest.cvm_companhias._comum import (
     FiltroUniverso,
@@ -61,14 +62,16 @@ def _baixar(
 ) -> None:
     for ano in range(universo.desde.year, data_ref.year + 1):
         for doc, url in (("dfp", URL_DFP), ("itr", URL_ITR)):
+            nome = f"{doc}_cia_aberta_{ano}.zip"
             try:
-                data = fetch(url.format(ano=ano))
+                res = bronze_obter(
+                    store, FONTE, data_ref, nome, partial(fetch, url.format(ano=ano))
+                )
             except Exception as e:
                 if nao_publicado(e):
                     logger.info("%s de %s ainda não publicado (404); pulando", doc.upper(), ano)
                     continue
                 raise
-            res = bronze_put(store, FONTE, data_ref, f"{doc}_cia_aberta_{ano}.zip", data)
             rel.arquivos += 1
             rel.bronze_novos += int(res.created)
 

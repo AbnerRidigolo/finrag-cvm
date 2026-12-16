@@ -13,6 +13,7 @@ import re
 import zipfile
 from collections.abc import Callable
 from datetime import date
+from functools import partial
 from urllib.parse import parse_qs, urlsplit
 
 import pyarrow as pa
@@ -22,7 +23,7 @@ from data_platform.common.contracts import load_contract
 from data_platform.common.http import fetch as http_fetch
 from data_platform.common.normalize import digitos14, parse_date, parse_int, texto
 from data_platform.common.report import IngestReport
-from data_platform.common.storage import BUCKET_BRONZE, ObjectStore, bronze_put
+from data_platform.common.storage import BUCKET_BRONZE, ObjectStore, bronze_obter
 from data_platform.ingest.cvm_companhias import FONTE
 from data_platform.ingest.cvm_companhias._comum import (
     FiltroUniverso,
@@ -93,13 +94,18 @@ def ingest_ipe(
     rel = IngestReport(fonte=f"{FONTE}.ipe", data_ref=data_ref)
     for ano in range(universo.desde.year, data_ref.year + 1):
         try:
-            data = fetch(URL_IPE.format(ano=ano))
+            res = bronze_obter(
+                store,
+                FONTE,
+                data_ref,
+                f"ipe_cia_aberta_{ano}.zip",
+                partial(fetch, URL_IPE.format(ano=ano)),
+            )
         except Exception as e:
             if nao_publicado(e):
                 logger.info("IPE de %s ainda não publicado (404); pulando", ano)
                 continue
             raise
-        res = bronze_put(store, FONTE, data_ref, f"ipe_cia_aberta_{ano}.zip", data)
         rel.arquivos += 1
         rel.bronze_novos += int(res.created)
 
