@@ -13,14 +13,15 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date
 from typing import Literal, Protocol
 
 import pyarrow as pa
 import pyarrow.compute as pc
+import pyarrow.parquet as pq
 
-from data_platform.common.contracts import load_contract
+from data_platform.common.contracts import ContractError, load_contract
 from data_platform.common.http import Throttle
 from data_platform.common.http import fetch as http_fetch
 from data_platform.common.storage import (
@@ -39,6 +40,10 @@ logger = logging.getLogger(__name__)
 COLECAO_RELEASES = "cvm_releases"
 FONTE_DOCS = f"{FONTE}_ipe_docs"
 REQUISICOES_POR_SEGUNDO = 2  # limite do rad.cvm.gov.br (Global Constraints do plano)
+# Documentos por lote. A carga real tem milhares de PDFs (4.622 pendentes em 2026-12-16, até
+# 33 MB cada); guardar o texto de todos até o fim derrubou o Docker por memória. Cada lote é
+# gravado na prata e liberado antes do próximo, e uma queda no meio perde só o lote corrente.
+LOTE_DOCUMENTOS = 20
 
 Formato = Literal["pdf", "html", "outro"]
 Status = Literal["ok", "sem_texto", "formato_nao_suportado", "erro_download"]
@@ -133,59 +138,98 @@ def processados(store: ObjectStore) -> set[tuple[str, int]]:
     )
 
 
+def _linha(r: dict, data_ref: date, baixado: tuple[str, bytes] | None) -> dict:
+    if baixado is None:
+        key, sha, formato = None, None, "outro"  # nada foi gravado no bronze
+        texto, paginas, status = None, None, STATUS_ERRO_DOWNLOAD
+    else:
+        key, data = baixado
+        sha, formato = hashlib.sha256(data).hexdigest(), detectar_formato(data)
+        texto, paginas, status = extrair_texto(data)
+    return {
+        "num_sequencia": r["num_sequencia"],
+        "versao": r["versao"],
+        "protocolo_entrega": r["protocolo_entrega"],
+        "cnpj_cia": r["cnpj_cia"],
+        "nome_cia": r["nome_cia"],
+        "categoria": r["categoria"],
+        "tipo": r["tipo"],
+        "assunto": r["assunto"],
+        "data_entrega": r["data_entrega"],
+        "sha256": sha,
+        "formato": formato,
+        "paginas": paginas,
+        "texto": texto,
+        "status": status,
+        "_data_ref": data_ref,
+        "_bronze_key": key,
+    }
+
+
+def _gravar_lote(store: ObjectStore, novos: pa.Table) -> None:
+    """Acrescenta o lote em `ipe_texto`; a linha nova substitui a antiga de mesma chave."""
+    existente = _ler_existente(store).cast(IPE_TEXTO.schema)
+    substituidos = pc.is_in(_chaves(existente), value_set=_chaves(novos))
+    write_prata(
+        store, IPE_TEXTO, pa.concat_tables([existente.filter(pc.invert(substituidos)), novos])
+    )
+
+
 def processar_documentos(
     store: ObjectStore,
     data_ref: date,
     pendentes: pa.Table,
     fetch: Callable[[str], bytes] = http_fetch,
     throttle: _Espera | None = None,
+    lote: int = LOTE_DOCUMENTOS,
 ) -> pa.Table:
-    """Baixa, extrai e acrescenta em `ipe_texto`. Devolve só as linhas desta execução.
+    """Baixa, extrai e acrescenta em `ipe_texto`, `lote` documentos por vez.
+
+    Cada lote é gravado na prata antes do próximo, e o texto e os bytes dele são liberados.
+    Devolve as linhas desta execução sem a coluna `texto` (que fica só na prata).
 
     Uma falha de download vira uma linha `erro_download` e a lista segue. Na reexecução, a
     linha nova substitui a antiga de mesma chave.
     """
     throttle = throttle or Throttle(REQUISICOES_POR_SEGUNDO)
-    linhas = []
-    for r in pendentes.to_pylist():
-        nome = _nome(r["num_sequencia"], r["versao"])
-        baixado = _baixar(store, data_ref, nome, r["link_download"], fetch, throttle)
-        if baixado is None:
-            key, sha, formato = None, None, "outro"  # nada foi gravado no bronze
-            texto, paginas, status = None, None, STATUS_ERRO_DOWNLOAD
-        else:
-            key, data = baixado
-            sha, formato = hashlib.sha256(data).hexdigest(), detectar_formato(data)
-            texto, paginas, status = extrair_texto(data)
-        linhas.append(
-            {
-                "num_sequencia": r["num_sequencia"],
-                "versao": r["versao"],
-                "protocolo_entrega": r["protocolo_entrega"],
-                "cnpj_cia": r["cnpj_cia"],
-                "nome_cia": r["nome_cia"],
-                "categoria": r["categoria"],
-                "tipo": r["tipo"],
-                "assunto": r["assunto"],
-                "data_entrega": r["data_entrega"],
-                "sha256": sha,
-                "formato": formato,
-                "paginas": paginas,
-                "texto": texto,
-                "status": status,
-                "_data_ref": data_ref,
-                "_bronze_key": key,
-            }
+    resumo: list[pa.Table] = []
+    for inicio in range(0, pendentes.num_rows, lote):
+        linhas = []
+        for r in pendentes.slice(inicio, lote).to_pylist():
+            nome = _nome(r["num_sequencia"], r["versao"])
+            baixado = _baixar(store, data_ref, nome, r["link_download"], fetch, throttle)
+            linhas.append(_linha(r, data_ref, baixado))
+            del baixado  # os bytes do PDF não passam do documento corrente
+        novos = pa.Table.from_pylist(linhas, schema=IPE_TEXTO.schema)
+        del linhas
+        _gravar_lote(store, novos)
+        resumo.append(novos.drop_columns(["texto"]))
+        logger.info(
+            "documentos do IPE: lote %d-%d de %d gravado",
+            inicio + 1,
+            inicio + novos.num_rows,
+            pendentes.num_rows,
         )
-    novos = pa.Table.from_pylist(linhas, schema=IPE_TEXTO.schema)
+        del novos
+    if not resumo:
+        _gravar_lote(store, IPE_TEXTO.schema.empty_table())
+        resumo.append(IPE_TEXTO.schema.empty_table().drop_columns(["texto"]))
+    feitos = pa.concat_tables(resumo)
+    contagem = pc.value_counts(feitos.column("status")).to_pylist() if feitos.num_rows else []
+    logger.info("documentos do IPE: %d processados, status %s", feitos.num_rows, contagem)
+    return feitos
 
-    existente = _ler_existente(store).cast(IPE_TEXTO.schema)
-    substituidos = pc.is_in(_chaves(existente), value_set=_chaves(novos))
-    mantidos = existente.filter(pc.invert(substituidos))
-    write_prata(store, IPE_TEXTO, pa.concat_tables([mantidos, novos]))
-    contagem = pc.value_counts(novos.column("status")).to_pylist() if novos.num_rows else []
-    logger.info("documentos do IPE: %d processados, status %s", novos.num_rows, contagem)
-    return novos
+
+def ler_textos_em_lotes(store: ObjectStore, lote: int = LOTE_DOCUMENTOS) -> Iterator[pa.Table]:
+    """`ipe_texto` em fatias de até `lote` linhas, sem montar a tabela inteira em memória."""
+    if not store.exists(BUCKET_PRATA, IPE_TEXTO.caminho()):
+        return
+    arquivo = pq.ParquetFile(io.BytesIO(store.get(BUCKET_PRATA, IPE_TEXTO.caminho())))
+    meta = arquivo.schema_arrow.metadata or {}
+    if meta and meta.get(b"contrato_versao") != str(IPE_TEXTO.versao).encode():
+        raise ContractError(f"{FONTE}.{IPE_TEXTO.nome}: Parquet de outra versão do contrato")
+    for batch in arquivo.iter_batches(batch_size=lote):
+        yield pa.Table.from_batches([batch])
 
 
 def fonte_documento(cnpj: str, num_sequencia: int, versao: int) -> str:

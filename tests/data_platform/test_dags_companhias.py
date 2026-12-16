@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
+import pyarrow as pa
 import pytest
 from pypdf import PdfWriter
 
@@ -114,6 +115,56 @@ def test_fluxo_diario_ipe_documentos_e_indexacao(store):
         "data_ref": "2025-03-02",
         "chunks_novos": 0,
     }
+
+
+def test_indexacao_le_a_prata_e_adiciona_um_lote_por_vez(store):
+    """DAT-09: o texto e os embeddings de um lote saem da memória antes do próximo."""
+    from data_platform.common.storage import write_prata
+    from data_platform.ingest.cvm_companhias.documentos import IPE_TEXTO
+
+    linhas = [
+        {
+            "num_sequencia": 300 + i,
+            "versao": 1,
+            "protocolo_entrega": f"P{i}",
+            "cnpj_cia": "00000000000191",
+            "nome_cia": "BANCO DO BRASIL S.A.",
+            "categoria": "Fato Relevante",
+            "tipo": None,
+            "assunto": f"Assunto {i}",
+            "data_entrega": DATA_REF,
+            "sha256": "0" * 64,
+            "formato": "pdf",
+            "paginas": 1,
+            "texto": f"Fato relevante número {i} sobre o payout.",
+            "status": "ok",
+            "_data_ref": DATA_REF,
+            "_bronze_key": f"cvm_companhias_ipe_docs/2025-03-02/{300 + i}_v1.pdf",
+        }
+        for i in range(3)
+    ]
+    write_prata(store, IPE_TEXTO, pa.Table.from_pylist(linhas, schema=IPE_TEXTO.schema))
+
+    class VS:
+        def __init__(self):
+            self.chunks, self.adds = [], 0
+
+        def add(self, chunks):
+            self.adds += 1
+            self.chunks.extend(chunks)
+
+        def all_chunks(self):
+            return list(self.chunks)
+
+    vs = VS()
+    rel = rodar_indexacao(DATA_REF, store=store, universo=UNIVERSO, vector_store=vs, lote=1)
+    assert vs.adds == 3
+    assert rel == {"data_ref": "2025-03-02", "chunks_novos": len(vs.chunks)}
+    # Rodar de novo não indexa nada (DAT-03).
+    assert (
+        rodar_indexacao(DATA_REF, store=store, universo=UNIVERSO, vector_store=vs)["chunks_novos"]
+        == 0
+    )
 
 
 def test_companhias(store):

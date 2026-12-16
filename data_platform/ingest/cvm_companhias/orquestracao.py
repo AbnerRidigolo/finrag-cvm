@@ -19,7 +19,9 @@ from data_platform.ingest.cvm_companhias.cadastro import ingest_companhias
 from data_platform.ingest.cvm_companhias.documentos import (
     COLECAO_RELEASES,
     IPE_TEXTO,
+    LOTE_DOCUMENTOS,
     indexar_documentos,
+    ler_textos_em_lotes,
     processados,
     processar_documentos,
 )
@@ -115,12 +117,20 @@ def rodar_indexacao(
     store: ObjectStore | None = None,
     universo: Universo | None = None,
     vector_store=None,
+    lote: int = LOTE_DOCUMENTOS,
 ) -> dict:
-    """Indexa em `cvm_releases` os textos `ok` que ainda não estão lá."""
+    """Indexa em `cvm_releases` os textos `ok` que ainda não estão lá, `lote` por vez.
+
+    A prata é lida em fatias e cada fatia vai ao banco vetorial antes da próxima, então o
+    texto e os embeddings de um lote saem da memória antes do seguinte (DAT-09).
+    """
     store, universo = _ambiente(store, universo)
     if not store.exists(BUCKET_PRATA, IPE_TEXTO.caminho()):
         return _registrar({"data_ref": data_ref.isoformat(), "chunks_novos": 0})
     vector_store = vector_store if vector_store is not None else vector_store_releases()
     ja = {c.source for c in vector_store.all_chunks()}
-    n = indexar_documentos(read_prata(store, IPE_TEXTO), vector_store, ja)
+    n = sum(
+        indexar_documentos(textos, vector_store, ja)
+        for textos in ler_textos_em_lotes(store, lote=lote)
+    )
     return _registrar({"data_ref": data_ref.isoformat(), "chunks_novos": n})
