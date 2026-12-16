@@ -127,6 +127,5 @@ def rodar_indexacao(
         return _registrar({"data_ref": data_ref.isoformat(), "chunks_novos": 0})
     vector_store = vector_store if vector_store is not None else vector_store_releases()
     ja = {c.source for c in vector_store.all_chunks()}
-    nomes = {c.cnpj: c.nome for c in universo.companhias}
-    n = indexar_documentos(read_prata(store, IPE_TEXTO), vector_store, ja, nomes=nomes)
+    n = indexar_documentos(read_prata(store, IPE_TEXTO), vector_store, ja)
     return _registrar({"data_ref": data_ref.isoformat(), "chunks_novos": n})

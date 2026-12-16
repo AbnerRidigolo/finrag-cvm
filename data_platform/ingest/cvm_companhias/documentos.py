@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import date
 from typing import Literal, Protocol
 
@@ -80,8 +80,8 @@ def extrair_texto(data: bytes) -> tuple[str | None, int | None, Status]:
     return texto, paginas, "ok"
 
 
-def _nome(protocolo: str, versao: int) -> str:
-    return f"{protocolo}_v{versao}"
+def _nome(num_sequencia: int, versao: int) -> str:
+    return f"{num_sequencia}_v{versao}"
 
 
 def _bronze_existente(store: ObjectStore, data_ref: date, nome: str) -> str | None:
@@ -114,9 +114,7 @@ def _baixar(
 
 
 def _chaves(t: pa.Table) -> pa.Array:
-    pares = zip(
-        t.column("protocolo_entrega").to_pylist(), t.column("versao").to_pylist(), strict=True
-    )
+    pares = zip(t.column("num_sequencia").to_pylist(), t.column("versao").to_pylist(), strict=True)
     return pa.array([_nome(p, v) for p, v in pares], pa.string())
 
 
@@ -127,11 +125,11 @@ def _ler_existente(store: ObjectStore) -> pa.Table:
 
 
 def processados(store: ObjectStore) -> set[tuple[str, int]]:
-    """`(protocolo, versao)` com status final. `erro_download` volta como pendente."""
+    """`(num_sequencia, versao)` com status final. `erro_download` volta como pendente."""
     t = _ler_existente(store)
     t = t.filter(pc.not_equal(t.column("status"), STATUS_ERRO_DOWNLOAD))
     return set(
-        zip(t.column("protocolo_entrega").to_pylist(), t.column("versao").to_pylist(), strict=True)
+        zip(t.column("num_sequencia").to_pylist(), t.column("versao").to_pylist(), strict=True)
     )
 
 
@@ -150,10 +148,10 @@ def processar_documentos(
     throttle = throttle or Throttle(REQUISICOES_POR_SEGUNDO)
     linhas = []
     for r in pendentes.to_pylist():
-        nome = _nome(r["protocolo_entrega"], r["versao"])
+        nome = _nome(r["num_sequencia"], r["versao"])
         baixado = _baixar(store, data_ref, nome, r["link_download"], fetch, throttle)
         if baixado is None:
-            key, sha, formato = "", "", "outro"
+            key, sha, formato = None, None, "outro"  # nada foi gravado no bronze
             texto, paginas, status = None, None, STATUS_ERRO_DOWNLOAD
         else:
             key, data = baixado
@@ -161,9 +159,11 @@ def processar_documentos(
             texto, paginas, status = extrair_texto(data)
         linhas.append(
             {
-                "protocolo_entrega": r["protocolo_entrega"],
+                "num_sequencia": r["num_sequencia"],
                 "versao": r["versao"],
+                "protocolo_entrega": r["protocolo_entrega"],
                 "cnpj_cia": r["cnpj_cia"],
+                "nome_cia": r["nome_cia"],
                 "categoria": r["categoria"],
                 "tipo": r["tipo"],
                 "assunto": r["assunto"],
@@ -188,34 +188,31 @@ def processar_documentos(
     return novos
 
 
-def fonte_documento(cnpj: str, protocolo: str, versao: int) -> str:
-    return f"ipe/{cnpj}/{_nome(protocolo, versao)}"
+def fonte_documento(cnpj: str, num_sequencia: int, versao: int) -> str:
+    return f"ipe/{cnpj}/{_nome(num_sequencia, versao)}"
 
 
 def indexar_documentos(
     textos: pa.Table,
     vector_store,
     ja_indexados: set[str],
-    nomes: Mapping[str, str] | None = None,
 ) -> int:
     """Indexa os documentos `ok` cujo `source` ainda não está no banco vetorial.
 
-    `nomes` mapeia CNPJ para o nome da companhia, usado no título do chunk; a prata
-    `ipe_texto` não tem o nome (ver NOTAS-FAIXA.md). Devolve o número de chunks novos.
+    O título do chunk usa `nome_cia` da própria prata. Devolve o número de chunks novos.
     """
     from finrag.ingestion.chunking import chunk_document
     from finrag.ingestion.loaders import RawDocument
 
-    nomes = nomes or {}
     chunks = []
     for r in textos.filter(pc.equal(textos.column("status"), "ok")).to_pylist():
-        source = fonte_documento(r["cnpj_cia"], r["protocolo_entrega"], r["versao"])
+        source = fonte_documento(r["cnpj_cia"], r["num_sequencia"], r["versao"])
         if source in ja_indexados:
             continue
         titulo = " · ".join(
             str(p)
             for p in (
-                nomes.get(r["cnpj_cia"], r["cnpj_cia"]),
+                r["nome_cia"],
                 r["categoria"],
                 r["assunto"],
                 r["data_entrega"].isoformat(),

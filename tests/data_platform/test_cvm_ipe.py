@@ -9,6 +9,7 @@ import zipfile
 from datetime import date
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 
 from data_platform.common.config import Companhia, IpeConfig, Universo
 from data_platform.common.contracts import load_contract
@@ -127,6 +128,7 @@ def test_ipe_cnpj_sem_mascara_e_estrangeira_mantida(store):
     assert set(linhas) == {1023, 27030}  # a 2W, fora do universo, não entra
     assert linhas[1023]["cnpj_cia"] == "00000000000191"
     assert linhas[27030]["cnpj_cia"] == "00000000000000"
+    assert linhas[1023]["num_sequencia"] == 1336845
     assert linhas[1023]["tipo"] is None  # vazio vira nulo
     assert linhas[1023]["tipo_apresentacao"] == "AP - Apresentação"
     assert linhas[1023]["data_entrega"] == date(2025, 2, 19)
@@ -142,8 +144,19 @@ def test_ipe_idempotente(store):
     assert (r1.bronze_novos, r2.bronze_novos) == (1, 0)
 
 
-def test_ipe_mesmo_protocolo_e_versao_divergente_vai_para_quarentena(store):
+def test_mesmo_protocolo_e_versao_com_num_sequencia_diferente_ficam_os_dois(store):
+    # Na fonte real, uma AGO traz o boletim de voto e o edital sob o mesmo protocolo e versão,
+    # com numSequencia diferentes: são dois documentos (contrato v2).
     linhas = [*IPE_2025, _ipe(assunto="Outro assunto", n=1336846)]
+    rel = ingest_ipe(store, DATA_REF, _universo(), fetch=_fetch_ipe(linhas))
+    bb = [r for r in read_prata(store, IPE).to_pylist() if r["cd_cvm"] == 1023]
+    assert sorted(r["num_sequencia"] for r in bb) == [1336845, 1336846]
+    assert {r["protocolo_entrega"] for r in bb} == {"001023IPE190220250104570711-10"}
+    assert rel.quarentena["ipe"] == 0
+
+
+def test_mesmo_num_sequencia_e_versao_divergente_vai_para_quarentena(store):
+    linhas = [*IPE_2025, _ipe(assunto="Outro assunto")]
     rel = ingest_ipe(store, DATA_REF, _universo(), fetch=_fetch_ipe(linhas))
     assert {r["cd_cvm"] for r in read_prata(store, IPE).to_pylist()} == {27030}
     assert rel.quarentena["ipe"] == 2
@@ -164,6 +177,7 @@ def _pendente(**kw) -> dict:
         "protocolo_entrega": "P1",
         "versao": 1,
         "link_download": "https://www.rad.cvm.gov.br/x",
+        "num_sequencia": 1,
         "_data_ref": DATA_REF,
         "_bronze_key": "cvm_companhias/2025-03-01/ipe_cia_aberta_2025.zip",
     }
@@ -173,31 +187,36 @@ def _pendente(**kw) -> dict:
 def test_documentos_pendentes_filtra_categoria_tipo_data_e_ja_processados():
     tabela = pa.Table.from_pylist(
         [
-            _pendente(protocolo_entrega="FR"),
-            _pendente(protocolo_entrega="CM", categoria="Comunicado ao Mercado"),
+            _pendente(protocolo_entrega="FR", num_sequencia=1),
+            _pendente(protocolo_entrega="CM", num_sequencia=2, categoria="Comunicado ao Mercado"),
             _pendente(
                 protocolo_entrega="PR",
+                num_sequencia=3,
                 categoria="Dados Econômico-Financeiros",
                 tipo="Press-release",
             ),
             _pendente(
                 protocolo_entrega="DFA",
+                num_sequencia=4,
                 categoria="Dados Econômico-Financeiros",
                 tipo="Demonstrações Financeiras Anuais Completas",
             ),
-            _pendente(protocolo_entrega="AGE", categoria="Assembleia"),
-            _pendente(protocolo_entrega="ANTIGO", data_entrega=date(2025, 1, 31)),
-            _pendente(protocolo_entrega="FEITO"),
-            _pendente(protocolo_entrega="V", versao=1),
-            _pendente(protocolo_entrega="V", versao=2),
+            _pendente(protocolo_entrega="AGE", num_sequencia=5, categoria="Assembleia"),
+            _pendente(protocolo_entrega="ANTIGO", num_sequencia=6, data_entrega=date(2025, 1, 31)),
+            _pendente(protocolo_entrega="FEITO", num_sequencia=7),
+            _pendente(protocolo_entrega="V", num_sequencia=8, versao=1),
+            _pendente(protocolo_entrega="V", num_sequencia=9, versao=2),
+            # Dois documentos sob o mesmo protocolo e versão: os dois ficam.
+            _pendente(protocolo_entrega="DOIS", num_sequencia=10),
+            _pendente(protocolo_entrega="DOIS", num_sequencia=11),
+            # Sem protocolo: a versão é escolhida pelo próprio documento.
+            _pendente(protocolo_entrega=None, num_sequencia=12),
         ],
         schema=IPE.schema,
     )
-    pend = documentos_pendentes(tabela, {("FEITO", 1)}, _universo())
-    chaves = sorted(
-        zip(pend["protocolo_entrega"].to_pylist(), pend["versao"].to_pylist(), strict=True)
-    )
-    assert chaves == [("CM", 1), ("FR", 1), ("PR", 1), ("V", 2)]
+    pend = documentos_pendentes(tabela, {(7, 1)}, _universo())
+    chaves = sorted(zip(pend["num_sequencia"].to_pylist(), pend["versao"].to_pylist(), strict=True))
+    assert chaves == [(1, 1), (2, 1), (3, 1), (9, 2), (10, 1), (11, 1), (12, 1)]
     assert pend.schema.equals(IPE.schema)
 
 
@@ -242,10 +261,18 @@ def test_companhia_so_do_universo(store):
     assert "FULANO DE TAL" not in str(read_prata(store, COMPANHIA).to_pylist())
 
 
-def test_ipe_sem_protocolo_vai_para_quarentena_sem_derrubar_a_carga(store):
+def test_ipe_sem_protocolo_entra_na_prata(store):
     # Na fonte real, "Relatório Proventos" vem com Protocolo_Entrega vazio (907 linhas em 2025).
     linhas = [*IPE_2025, _ipe(categoria="Relatório Proventos", assunto="", protocolo="", n=9)]
     rel = ingest_ipe(store, DATA_REF, _universo(), fetch=_fetch_ipe(linhas))
+    assert rel.linhas["ipe"] == 3 and rel.quarentena["ipe"] == 0
+    proventos = {r["num_sequencia"]: r for r in read_prata(store, IPE).to_pylist()}[9]
+    assert proventos["protocolo_entrega"] is None
+
+
+def test_link_sem_num_sequencia_vai_para_quarentena_com_motivo(store):
+    sem_seq = _ipe(protocolo="001023IPE010320250000000000-00").replace("&numSequencia=1336845", "")
+    rel = ingest_ipe(store, DATA_REF, _universo(), fetch=_fetch_ipe([*IPE_2025, sem_seq]))
     assert rel.linhas["ipe"] == 2 and rel.quarentena["ipe"] == 1
-    q = store.get(BUCKET_PRATA, "cvm_companhias/_quarentena/ipe.parquet")
-    assert b"protocolo_entrega" in q
+    q = pq.read_table(io.BytesIO(store.get(BUCKET_PRATA, "cvm_companhias/_quarentena/ipe.parquet")))
+    assert q.column("motivo").to_pylist() == ["coluna obrigatória vazia na fonte: num_sequencia"]

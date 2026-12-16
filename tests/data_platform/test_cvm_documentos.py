@@ -64,6 +64,10 @@ PDF_ESCANEADO = _pdf(None)
 PDF_CORROMPIDO = b"%PDF-1.7\n1 0 obj << /Type /Catalog >> lixo sem xref"
 
 
+# numSequencia de cada documento de teste: é ele que identifica o documento (contrato v2).
+SEQ = {"FR": 101, "SCAN": 102, "HTML": 103, "RUIM": 104, "CAI": 105, "NOVO": 106}
+
+
 def _ipe_linha(protocolo: str, versao: int = 1, **kw) -> dict:
     base = {
         "cnpj_cia": "00000000000191",
@@ -78,7 +82,11 @@ def _ipe_linha(protocolo: str, versao: int = 1, **kw) -> dict:
         "tipo_apresentacao": "AP - Apresentação",
         "protocolo_entrega": protocolo,
         "versao": versao,
-        "link_download": f"https://www.rad.cvm.gov.br/ENET/doc?p={protocolo}&v={versao}",
+        "link_download": (
+            "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE"
+            f"&numSequencia={SEQ[protocolo]}&numVersao={versao}"
+        ),
+        "num_sequencia": SEQ[protocolo],
         "_data_ref": DATA_REF,
         "_bronze_key": "cvm_companhias/2025-03-02/ipe_cia_aberta_2025.zip",
     }
@@ -140,7 +148,7 @@ def test_pdf_com_texto_ok(store):
     novos, _, throttle = _processar(store, {"FR": PDF_TEXTO})
     linha = _por_protocolo(novos)["FR"]
     assert linha["status"] == "ok" and linha["formato"] == "pdf"
-    assert linha["_bronze_key"] == "cvm_companhias_ipe_docs/2025-03-02/FR_v1.pdf"
+    assert linha["_bronze_key"] == "cvm_companhias_ipe_docs/2025-03-02/101_v1.pdf"
     assert store.exists(BUCKET_BRONZE, linha["_bronze_key"])
     assert throttle.esperas == 1
     assert _por_protocolo(read_prata(store, IPE_TEXTO))["FR"]["texto"] == linha["texto"]
@@ -158,7 +166,7 @@ def test_html_de_erro_nao_e_pdf(store):
     novos, _, _ = _processar(store, {"HTML": HTML_ERRO})
     linha = _por_protocolo(novos)["HTML"]
     assert (linha["status"], linha["formato"]) == ("formato_nao_suportado", "html")
-    assert linha["_bronze_key"].endswith("HTML_v1.html")
+    assert linha["_bronze_key"].endswith("/103_v1.html")
 
 
 def test_pdf_corrompido_vira_formato_nao_suportado(store):
@@ -174,10 +182,11 @@ def test_falha_de_download_vira_erro_download_e_nao_para_a_lista(store):
     linhas = _por_protocolo(novos)
     assert linhas["CAI"]["status"] == "erro_download"
     assert linhas["CAI"]["texto"] is None
+    assert (linhas["CAI"]["sha256"], linhas["CAI"]["_bronze_key"]) == (None, None)
     assert linhas["FR"]["status"] == "ok"
     assert len(fetch.urls) == 3
     # erro_download não é final: volta como pendente no dia seguinte.
-    assert processados(store) == {("FR", 1), ("HTML", 1)}
+    assert processados(store) == {(101, 1), (103, 1)}
 
 
 def test_documento_sem_texto_nao_e_reprocessado(store):
@@ -230,14 +239,13 @@ def test_indexacao_incremental_nao_reindexa(store):
     _processar(store, {"FR": PDF_TEXTO, "SCAN": PDF_ESCANEADO, "HTML": HTML_ERRO})
     textos = read_prata(store, IPE_TEXTO)
     vs = VectorStoreFalso()
-    nomes = {"00000000000191": "BANCO DO BRASIL S.A."}
-    n = indexar_documentos(textos, vs, set(), nomes=nomes)
+    n = indexar_documentos(textos, vs, set())
     assert n == len(vs.chunks) >= 1
     chunk = vs.chunks[0]
-    assert chunk.source == "ipe/00000000000191/FR_v1"
+    assert chunk.source == "ipe/00000000000191/101_v1"
     assert chunk.context == "BANCO DO BRASIL S.A. · Fato Relevante · Payout 2025 · 2025-02-19"
     assert "payout de 2025" in chunk.text
 
     ja = {c.source for c in vs.all_chunks()}
-    assert indexar_documentos(textos, vs, ja, nomes=nomes) == 0
+    assert indexar_documentos(textos, vs, ja) == 0
     assert COLECAO_RELEASES == "cvm_releases"
