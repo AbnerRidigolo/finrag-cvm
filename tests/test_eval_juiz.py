@@ -1,6 +1,8 @@
 """Juiz de outro provedor e veredito com correção contra o gabarito (EVL-05, EVL-06)."""
 
 import json
+import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -41,14 +43,15 @@ def test_juiz_vazio_cai_no_gerador_e_e_recusado(monkeypatch):
 
 
 def test_allow_same_provider_libera(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-teste-nao-usada")
+    # SDK falso: o CI instala só os extras dev e data, e nenhum teste usa a API de verdade.
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=object))
     s = _settings(monkeypatch, LLM_PROVIDER="openai", JUDGE_PROVIDER="openai", JUDGE_MODEL="m")
     juiz = build_judge(s, allow_same_provider=True)
     assert juiz.name == "openai" and juiz.model == "m"
 
 
 def test_provedor_diferente_passa(monkeypatch):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-teste-nao-usada")
+    monkeypatch.setitem(sys.modules, "anthropic", SimpleNamespace(Anthropic=object))
     s = _settings(monkeypatch, LLM_PROVIDER="openai", JUDGE_PROVIDER="anthropic", JUDGE_MODEL="m")
     assert build_judge(s).name == "anthropic"
 

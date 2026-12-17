@@ -13,7 +13,7 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Protocol, runtime_checkable
 
 import pyarrow as pa
@@ -45,7 +45,8 @@ class LocalObjectStore:
         base = (self.root / bucket).resolve()
         p = (base / key).resolve()
         # `..`, caminho absoluto e letra de drive do Windows (C:/x, C:x) saem de `base`.
-        if key.startswith("/") or Path(key).drive or not p.is_relative_to(base):
+        # PureWindowsPath, e não Path: no Linux, Path não vê o drive e a chave passaria.
+        if key.startswith("/") or PureWindowsPath(key).drive or not p.is_relative_to(base):
             raise ValueError(f"chave inválida: {key!r}")
         return p
 
