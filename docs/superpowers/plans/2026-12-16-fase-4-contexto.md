@@ -133,7 +133,7 @@ def test_conexao_recusa_arquivo_configuracao_e_escrita(sql):
   - `@dataclass(frozen=True) Acesso(persona: Persona, chave_id: str, client_id: str | None = None)`, com a propriedade `politica`. `chave_id` é o `nome` da chave no arquivo, ou o nome da chave de demo.
   - `ACESSO_INTERNO = Acesso("mcp", "interno")`: o padrão da CLI e da avaliação, sem clientes nem ações.
   - `filtrar_rotas(acesso: Acesso, rotas: Sequence[Rota]) -> tuple[list[Rota], list[DiscardedRoute]]`, que preserva a ordem e usa `reason="persona"`.
-  - `CHAVES_DEMO: dict[str, Persona] = {"demo-analista": "analista", "demo-assessor": "assessor", "demo-mcp": "mcp"}`.
+  - `CHAVES_DEMO: dict[str, Persona] = {"demo-analista": "analista", "demo-assessor": "assessor", "demo-mcp": "mcp"}`. Os três nomes e os três hashes são reservados (ADR 0012, regra 2). Uma entrada do arquivo com nome ou hash de demo só é aceita se nome, hash e persona forem os três da mesma chave de demo, e só fora de `production`. Qualquer outra combinação é `ConfiguracaoInsegura` em todo ambiente.
   - `class RegistroChaves(arquivo: str | Path = "", ambiente: Literal["development", "production"] = "development")`, com `autenticar(token: str) -> Acesso | None` e `demo_ativa: bool`. Lê e valida o arquivo inteiro no construtor; `arquivo` vazio quer dizer sem arquivo. Os escopos nunca vêm do arquivo: saem de `POLITICAS[persona].escopos`.
   - `class ConfiguracaoInsegura(RuntimeError)`: todo erro do arquivo ou do ambiente. A mensagem cita o `nome` (ou a posição da entrada, se o nome falta), e nunca a chave nem o hash.
 
@@ -172,7 +172,14 @@ def test_contrato_do_arquivo_de_exemplo():
   - `test_arquivo_invalido_impede_a_partida`, parametrizado, sempre com `ConfiguracaoInsegura`: arquivo inexistente, JSON inválido, sem `chaves`, campo a mais na raiz, `escopos` na entrada, campo a menos, `nome` vazio, `nome` repetido, `sha256` com 63 dígitos, `sha256` com letra fora do hexadecimal, `sha256` repetido (também quando só muda a caixa) e persona fora da tabela.
   - `test_erro_cita_o_nome_e_nunca_a_chave_nem_o_hash`.
   - `test_demo_vale_em_development_com_e_sem_arquivo`.
-  - `test_demo_repetida_no_arquivo`: com os mesmos `nome` e persona é aceita em `development`; com outro `nome` ou outra persona é erro.
+  - `test_repeticao_exata_de_demo_e_aceita_em_development`: com uma só chave de demo no arquivo, as três continuam valendo.
+  - `test_nome_e_hash_de_demo_sao_reservados`, parametrizado em `development` e `production`, sempre com `ConfiguracaoInsegura`:
+    - hash de `demo-mcp` com `nome` `agente-x`, também com o hash em maiúsculas;
+    - hash e nome de `demo-mcp` com persona `analista`;
+    - nome `demo-mcp`, persona `mcp` e um hash que não é de demo;
+    - nome `demo-mcp` com o hash de `demo-analista`.
+
+    Em `production`, o arquivo do teste traz também uma chave válida, e a mensagem precisa citar o nome da entrada reservada. Assim, o teste não passa por outro motivo, como a falta de chaves.
   - `test_demo_e_recusada_em_production`: com um arquivo válido de outra chave, `autenticar("demo-mcp")` devolve `None` e `demo_ativa` é falso.
   - `test_production_exige_arquivo_com_chave`: sem arquivo e com `{"chaves": []}`.
   - `test_production_recusa_hash_de_demo_no_arquivo`: com `config/api_keys.example.json` em `production`.
