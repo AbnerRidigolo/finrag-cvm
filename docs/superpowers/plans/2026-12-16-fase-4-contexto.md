@@ -134,7 +134,7 @@ def test_conexao_recusa_arquivo_configuracao_e_escrita(sql):
   - `ACESSO_INTERNO = Acesso("mcp", "interno")`: o padrão da CLI e da avaliação, sem clientes nem ações.
   - `filtrar_rotas(acesso: Acesso, rotas: Sequence[Rota]) -> tuple[list[Rota], list[DiscardedRoute]]`, que preserva a ordem e usa `reason="persona"`.
   - `CHAVES_DEMO: dict[str, Persona] = {"demo-analista": "analista", "demo-assessor": "assessor", "demo-mcp": "mcp"}`. Os três nomes e os três hashes são reservados (ADR 0012, regra 2). Uma entrada do arquivo com nome ou hash de demo só é aceita se nome, hash e persona forem os três da mesma chave de demo, e só fora de `production`. Qualquer outra combinação é `ConfiguracaoInsegura` em todo ambiente.
-  - `class RegistroChaves(arquivo: str | Path = "", ambiente: Literal["development", "production"] = "development")`, com `autenticar(token: str) -> Acesso | None` e `demo_ativa: bool`. Lê e valida o arquivo inteiro no construtor; `arquivo` vazio quer dizer sem arquivo. Os escopos nunca vêm do arquivo: saem de `POLITICAS[persona].escopos`.
+  - `class RegistroChaves(arquivo: str | Path = "", ambiente: Literal["development", "production"] = "development")`, com `autenticar(token: str) -> Acesso | None` e `demo_ativa: bool`. Lê e valida o arquivo inteiro no construtor; `arquivo` vazio quer dizer sem arquivo. Como no servidor MCP (ADR 0012, regra 1), `nome` só com espaços conta como vazio, e campo repetido no mesmo objeto JSON é erro, na raiz e em cada entrada. Os escopos nunca vêm do arquivo: saem de `POLITICAS[persona].escopos`.
   - `class ConfiguracaoInsegura(RuntimeError)`: todo erro do arquivo ou do ambiente. A mensagem cita o `nome` (ou a posição da entrada, se o nome falta), e nunca a chave nem o hash.
 
 | Persona | Rotas | Coleções | Domínios do SQL | Ações | Escopos |
@@ -169,7 +169,7 @@ def test_contrato_do_arquivo_de_exemplo():
 
   - `test_exemplo_tem_o_hash_das_chaves_de_demo`: cada `sha256` é o da chave de demo de mesmo nome. Sem ele, o teste de contrato passaria só pelas chaves fixas no código.
   - `test_chave_do_arquivo_autentica_com_o_nome_como_chave_id`, `test_chave_errada_e_vazia_devolvem_none`, `test_sha256_em_maiusculas_e_aceito`.
-  - `test_arquivo_invalido_impede_a_partida`, parametrizado, sempre com `ConfiguracaoInsegura`: arquivo inexistente, JSON inválido, sem `chaves`, campo a mais na raiz, `escopos` na entrada, campo a menos, `nome` vazio, `nome` repetido, `sha256` com 63 dígitos, `sha256` com letra fora do hexadecimal, `sha256` repetido (também quando só muda a caixa) e persona fora da tabela.
+  - `test_arquivo_invalido_impede_a_partida`, parametrizado, sempre com `ConfiguracaoInsegura`: arquivo inexistente, JSON inválido, sem `chaves`, campo a mais na raiz, `escopos` na entrada, campo a menos, `chaves` repetido na raiz, `persona` repetida na mesma entrada (as duas vezes com valor válido, para só a repetição explicar o erro), `nome` vazio, `nome` só com espaços, `nome` repetido em duas entradas, `sha256` com 63 dígitos, `sha256` com letra fora do hexadecimal, `sha256` repetido (também quando só muda a caixa) e persona fora da tabela.
   - `test_erro_cita_o_nome_e_nunca_a_chave_nem_o_hash`.
   - `test_demo_vale_em_development_com_e_sem_arquivo`.
   - `test_repeticao_exata_de_demo_e_aceita_em_development`: com uma só chave de demo no arquivo, as três continuam valendo.
@@ -184,7 +184,7 @@ def test_contrato_do_arquivo_de_exemplo():
   - `test_production_exige_arquivo_com_chave`: sem arquivo e com `{"chaves": []}`.
   - `test_production_recusa_hash_de_demo_no_arquivo`: com `config/api_keys.example.json` em `production`.
 - [ ] **Step 2: Rodar e ver falhar:** `python -m pytest tests/test_auth_personas.py tests/test_auth_chaves.py -v`
-- [ ] **Step 3: Implementar**, com Pydantic (`extra="forbid"`), `hashlib.sha256` e `hmac.compare_digest`. O erro do Pydantic traz o valor recebido, então é traduzido, e não repassado. A chave crua nunca vai para log nem para `chave_id`.
+- [ ] **Step 3: Implementar**, com `json.loads(..., object_pairs_hook=...)`, Pydantic (`extra="forbid"`), `hashlib.sha256` e `hmac.compare_digest`. O `object_pairs_hook` recusa campo repetido antes do Pydantic, porque sem ele o `json.loads` fica com o último valor, sem avisar. O erro do Pydantic traz o valor recebido, então é traduzido, e não repassado. A chave crua nunca vai para log nem para `chave_id`.
 - [ ] **Step 4: Rodar e ver passar.**
 - [ ] **Step 5: Commit:** `feat(auth): personas, política de acesso no código e arquivo único de chaves (AUT-01, AUT-02, AUT-04)`
 
