@@ -1,0 +1,7 @@
+{
+  "chaves": [
+    {"nome": "demo-analista", "sha256": "924c34552cec740258caf087a16308ed028b66efb6d27e45a2f4eea3ab24e572", "persona": "analista"},
+    {"nome": "demo-assessor", "sha256": "224e51c66af1040c1183b068a407d1c8c2abfbc9b09f9fd55c13c906501ed7ba", "persona": "assessor"},
+    {"nome": "demo-mcp", "sha256": "1d657e5db92bf3962ad1865a87335c0d4e8d4c2a1e79a542f2dcc53cb02782ac", "persona": "mcp"}
+  ]
+}
