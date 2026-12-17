@@ -408,20 +408,29 @@ def test_limit_imposto(entrada, fim):
 | Rota | Nó de SQL: domínios | Grafo | Coleções do RAG |
 | :-- | :-- | :-- | :-- |
 | `normas` | — | — | `normas`, `fundos_docs` |
-| `fundos` | `fundos`, `macro`, se o grafo não atende | se houver grafo e a `intent` estiver em `QUERIES` | `fundos_docs` |
+| `fundos` | `fundos`, `macro`, se o grafo não atende | se houver grafo e a `intent` estiver em `QUERIES` | `normas`, `fundos_docs`, se o grafo não atende |
 | `financeiro` | `companhias`, `macro` | — | `companhias` |
 | `macro` | `macro` | — | — |
 | `cliente` | — | — | — |
 
+**Por que `fundos` também busca em `normas`:** os regulamentos de FIDC estão lá (D3). Na v0.3, uma pergunta roteada para `fundos` sem grafo, ou com `intent` inválida, cai em `normas` e encontra o regulamento. Com LLM, `pode_responder` é sempre verdadeiro e a regra 5 não dispara. Sem essa coleção, a pergunta sobre a taxa do Croma FIDC teria só SQL e uma coleção vazia, e o agente se absteria. A rota usa as mesmas coleções de `normas`, então os trechos são os mesmos da v0.3.
+
+**Quando o grafo atende** (há grafo e a `intent` é válida), a rota `fundos` consulta só o grafo, sem SQL nem RAG, como na v0.3:
+- O RAG não roda porque a resposta do template já é completa, e ele cobraria em toda pergunta de gestor até 5 trechos a mais no prompt e o tempo da busca. Na v0.3, o p50 medido foi de 320 ms sem re-ranking e 2.164 ms com ele, em CPU e com 20 candidatos por método.
+- Ressalva, igual à da v0.3: se o grafo não devolve linhas, o agente se abstém. Consultar o RAG depois disso exigiria um segundo passo em série.
+- Se o roteador também escolheu `normas` ou `financeiro`, o RAG roda por causa dessas rotas, em paralelo com o grafo.
+
+**Quando o grafo não atende**, SQL e RAG rodam em paralelo. O custo é o dos trechos e da busca acima, mesmo quando o SQL basta. A v0.3 já pagava essa busca nesse caso.
+
 **Grafo do LangGraph:** `route` → nós escolhidos em paralelo (`retrieve`, `graph`, `sql_fundos`, `sql_financeiro`, `sql_macro`, `cliente`) → `montar` → `generate`.
 - A aresta condicional devolve a lista de nós. Cada nó tem a própria aresta para `montar`. A forma `add_edge([a, b], "montar")` não serve, porque esperaria também os nós que não foram escolhidos.
-- `fragmentos` e `falhas` usam o redutor `operator.add`. O redutor junta na ordem dos nós, e não na das rotas, então `montar` ordena por `ROTAS` (o `cliente` fica por último, e o `[1]` do modo extrativo continua sendo o conteúdo) e só então numera.
+- `fragmentos` e `falhas` usam o redutor `operator.add`. O redutor junta na ordem dos nós, e não na das rotas, então `montar` ordena por `ROTAS` (o `cliente` fica por último, e o `[1]` do modo extrativo continua sendo o conteúdo) e só então numera. Dentro de uma rota, grafo e SQL vêm antes dos documentos.
 - O RAG roda uma vez, com a união das coleções das rotas escolhidas. Seus fragmentos levam a primeira rota escolhida que pediu coleção.
 
 **Regras de decisão, nesta ordem:**
 1. Rotas do LLM, ou das regras no modo `extractive`.
 2. `filtrar_rotas` descarta as proibidas (`reason="persona"`).
-3. Saem as sem infraestrutura: sem `sql`, ou com `pode_responder` falso, e sem grafo (`reason="indisponivel"`).
+3. Saem as sem infraestrutura: sem `sql`, ou com `pode_responder` falso, e sem grafo que atenda (`reason="indisponivel"`). A rota `fundos` indisponível é trocada por `normas`, se ela ainda não estiver na lista, mesmo que outras rotas continuem.
 4. Se não sobra nada e houve descarte por persona: responde `FORA_DE_ESCOPO`, com `abstained=True` e `abstention_reason="persona_scope"`, sem chamar o modelo de resposta.
 5. Se não sobra nada só por infraestrutura: usa `normas`, como hoje.
 6. Na persona `assessor`, o nó `cliente` roda sempre (CTX-07). Se `cliente` não foi uma rota escolhida, o perfil não conta como evidência: sem outro fragmento, o agente se abstém com `no_context`.
@@ -443,6 +452,12 @@ def test_limit_imposto(entrada, fim):
   - `test_assessor_nunca_consulta_releases_nem_dominio_companhias`.
   - `test_perfil_do_cliente_entra_sempre_para_assessor` e `test_so_perfil_nao_e_evidencia`.
   - `test_analista_nunca_recebe_fragmento_de_cliente`, com o LLM falso devolvendo `cliente`.
+  - `test_rota_fundos_sem_grafo_e_sql_vazio_acha_o_regulamento`: o LLM falso devolve só `["fundos"]`, não há grafo, e o `ConsultorSQL` falso tem `pode_responder` verdadeiro e devolve zero fragmentos. A pergunta é "Qual é a taxa de administração do Fundo Exemplo Alpha?", e `regulamento_fundo_exemplo_alpha.txt` está só na coleção `normas`. O teste confere que:
+    - `answer.routes == ["fundos"]` e `answer.abstained is False`;
+    - algum `sources[i].source` é `regulamento_fundo_exemplo_alpha.txt`;
+    - os ids das fontes são os mesmos, na mesma ordem, de `retriever.retrieve(pergunta, k=top_k)`.
+  - `test_grafo_que_atende_nao_chama_rag_nem_sql`: com `intent` válida e grafo falso, o recuperador e o SQL falsos contam zero chamadas.
+  - `test_fundos_indisponivel_vira_normas_mesmo_com_macro`: com SQL que só atende `macro`, as rotas usadas são `normas` e `macro`, e `fundos` aparece como `indisponivel`.
   - `test_linhas_do_grafo_viram_fontes` (CTX-06).
   - `test_uso_soma_tokens_de_todas_as_rotas`.
 - [ ] **Step 2: Rodar e ver falhar:** `python -m pytest tests/test_roteador.py tests/test_agent_rotas.py -v`
@@ -488,7 +503,7 @@ def test_limit_imposto(entrada, fim):
 
 **Interfaces:**
 - Caso em `sets/router.jsonl`: `expected = {"rotas": [...]}`, a intenção **antes** do filtro de persona. Pelo menos 100 casos, com 20 ou mais de múltiplas rotas.
-- `router_eval`: acerto exato do conjunto de rotas, precisão e recall por rota, com IC, e `violacoes_de_acesso` (rota proibida que chegou a uma fonte), que precisa ser 0. Tem `--offline` (regras) e `--max-cost`. Com LLM, mede também a fração das 43 perguntas da v0.3 que segue só em `normas`.
+- `router_eval`: acerto exato do conjunto de rotas, precisão e recall por rota, com IC, e `violacoes_de_acesso` (rota proibida que chegou a uma fonte), que precisa ser 0. Tem `--offline` (regras) e `--max-cost`. Com LLM, mede também, nas 43 perguntas da v0.3, a fração roteada só para `normas` e a fração em que a coleção `normas` é consultada. A segunda é a que mostra regressão: uma pergunta de regulamento mandada só para `macro` ou `financeiro` perde o documento, o que não acontecia na v0.3. Abaixo de 100%, cada caso é listado no relatório.
 - `hard_eval` passa `Acesso` pela persona do caso. `qualquer` usa `analista`; `assessor` usa `inputs.client_id` ou `cli-0001`.
 - Coletores novos do gate:
   - `sql_referencia.executam`: fração dos exemplos da camada, e dos SQL de `sets/sql.jsonl` quando existir, que validam e executam;
@@ -529,12 +544,12 @@ def test_limit_imposto(entrada, fim):
 
 - **D1. Quem rascunha os conjuntos de SQL e de roteador.** O EVL-03 exige uma família diferente da do gerador e da do juiz. O gerador publicado é da OpenAI, e o juiz indicado no README é da Anthropic. Portanto, nem o Claude nem o Codex podem rascunhar. **Recomendo** uma terceira família, como o Gemini, usada por você com o prompt pronto da Task 11, e depois a sua revisão de cerca de 160 casos. O código pode entrar na `main` antes disso, mas a fase não fecha sem os números.
 - **D2. O `/ask` passa a exigir chave.** É o que o AUT-01 pede, mas quebra qualquer chamada atual sem `Authorization`. As chaves `demo-*` valem sempre que `FINRAG_ENV` não é `production`, inclusive com LLM pago, porque a porta do compose só escuta em `127.0.0.1`. O risco é publicar sem definir `FINRAG_ENV`; a Fase 12 precisa fixar essa variável no Terraform.
-- **D3. Regulamentos de fundos continuam na coleção de normas.** Os 16 documentos atuais misturam resoluções e 3 regulamentos. Mover os regulamentos para `fundos_docs` mudaria a recuperação e quebraria a comparação com a v0.3. **Recomendo** deixar como está: `fundos_docs` nasce vazia, para documentos novos, e ninguém perde acesso, porque todas as personas leem as duas.
+- **D3. Regulamentos de fundos continuam na coleção de normas.** Os 16 documentos atuais misturam resoluções e 3 regulamentos. Mover os regulamentos para `fundos_docs` mudaria a recuperação e quebraria a comparação com a v0.3. **Recomendo** deixar como está: `fundos_docs` nasce vazia, para documentos novos, e ninguém perde acesso, porque todas as personas leem as duas. A consequência é que a rota `fundos` precisa buscar nas duas coleções quando o grafo não atende (Task 9), ou perderia os regulamentos que a v0.3 encontra.
 
 **Decisões técnicas, com padrão já escolhido**
 
 - **D4. Cada rota de SQL vê o próprio domínio e o macro.** Dá para comparar margem com Selic ou fundo com CDI. Não dá para juntar companhias e fundos numa consulta só.
-- **D5. A rota `financeiro` também busca nos releases.** Atende a "como evoluiu a margem e o que a gestão disse". O custo é mandar até 5 trechos mesmo quando a pergunta é só numérica.
+- **D5. A rota `financeiro` também busca nos releases.** Atende a "como evoluiu a margem e o que a gestão disse". O custo é mandar até 5 trechos mesmo quando a pergunta é só numérica. A rota `fundos` tem o mesmo custo quando o grafo não atende; quando atende, o RAG não roda.
 - **D6. Funções SQL por lista de permitidas, e não de proibidas.** Recusa alguma função legítima que o modelo use, mas o erro volta para ele corrigir. A lista de proibidas ficaria furada a cada versão do DuckDB.
 - **D7. O modo offline casa com os exemplos da camada semântica, e não com o conjunto de avaliação,** como a seção 8 do design previa. Usar o conjunto daria 100% de acerto offline por construção. O casamento é exato nos termos, para nunca responder o trimestre errado.
 - **D8. No máximo 20 linhas do SQL entram no contexto,** embora a consulta possa devolver 1.000. Cada linha vira uma fonte `[n]`, e centenas delas seriam ilegíveis e caras.
