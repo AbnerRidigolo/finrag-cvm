@@ -18,16 +18,23 @@ Os stubs aparecem em `tools/list` com o schema, avisam na descrição que estão
 
 | Variável | Padrão | Uso |
 | :-- | :-- | :-- |
-| `FINRAG_API_KEY` | nenhum, obrigatória | chave do agente. Fora de produção, `demo-mcp` serve |
-| `FINRAG_API_KEYS_FILE` | nenhum | JSON com as chaves aceitas. Obrigatório com `FINRAG_ENV=production` |
-| `FINRAG_ENV` | vazio | com `production`, a chave de demo é recusada |
+| `FINRAG_API_KEY` | nenhum, obrigatória | chave do agente, da persona `mcp`. Fora de produção, `demo-mcp` serve |
+| `FINRAG_API_KEYS_FILE` | nenhum | JSON com as chaves aceitas, o mesmo arquivo da API. Obrigatório em produção |
+| `FINRAG_ENV` | `development` | só aceita `development` e `production`. Outro valor, como `prod`, impede a partida |
 | `OURO_PATH` | `data/sample/ouro_amostra.duckdb` | o mesmo nome que a API usa. Prefira caminho absoluto: o cliente MCP pode abrir o processo em outra pasta |
 
-O arquivo de chaves guarda só o sha256:
+### Chaves
+
+O formato é o do [ADR 0012](../docs/adr/0012-arquivo-unico-de-chaves.md), com exemplo em [`config/api_keys.example.json`](../config/api_keys.example.json). O arquivo diz quem é a chave, e os escopos saem da persona, por uma tabela fixa no código:
 
 ```json
-{"chaves": [{"nome": "agente-x", "sha256": "<64 dígitos hexadecimais>", "escopos": ["mcp:read"]}]}
+{"chaves": [{"nome": "agente-x", "sha256": "<64 dígitos hexadecimais>", "persona": "mcp"}]}
 ```
+
+- Este servidor exige o escopo `mcp:read`, então só a persona `mcp` entra. `analista` e `assessor` são reconhecidas e recusadas.
+- O arquivo é validado inteiro na partida, e qualquer erro impede o servidor de subir. Um campo `escopos` é erro.
+- Fora de produção, `demo-analista`, `demo-assessor` e `demo-mcp` valem com ou sem arquivo. Em produção, um arquivo sem chaves ou com o hash de uma delas é recusado.
+- O arquivo é lido só na partida: cadastrar ou revogar uma chave exige reiniciar o servidor.
 
 Exemplo de configuração em um cliente MCP:
 

@@ -94,7 +94,10 @@ fn chave_errada_nao_sobe_nem_aparece_no_log() {
 fn chave_de_demo_em_producao_nao_sobe() {
     let dir = tempfile::tempdir().unwrap();
     let chaves = dir.path().join("chaves.json");
-    std::fs::write(&chaves, r#"{"chaves": []}"#).unwrap();
+    let sha256 = "a".repeat(64);
+    let conteudo =
+        json!({"chaves": [{"nome": "agente-x", "sha256": sha256, "persona": "mcp"}]}).to_string();
+    std::fs::write(&chaves, conteudo).unwrap();
     let mut c = comando();
     c.env("FINRAG_API_KEY", "demo-mcp")
         .env("FINRAG_ENV", "production")
@@ -102,6 +105,30 @@ fn chave_de_demo_em_producao_nao_sobe() {
     let (saida, erro) = recusa(c);
     assert_eq!(saida.status.code(), Some(1));
     assert!(erro.contains("recusada"), "{erro}");
+}
+
+#[test]
+fn ambiente_prod_nao_vira_desenvolvimento() {
+    let mut c = comando();
+    c.env("FINRAG_API_KEY", "demo-mcp")
+        .env("FINRAG_ENV", "prod");
+    let (saida, erro) = recusa(c);
+    assert_eq!(saida.status.code(), Some(1));
+    assert!(erro.contains("FINRAG_ENV"), "{erro}");
+}
+
+/// Um valor ilegível não pode contar como variável ausente: cairia em desenvolvimento.
+#[test]
+fn ambiente_ilegivel_nao_vira_desenvolvimento() {
+    #[cfg(windows)]
+    let valor: std::ffi::OsString = std::os::windows::ffi::OsStringExt::from_wide(&[0x70, 0xD800]);
+    #[cfg(unix)]
+    let valor: std::ffi::OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![0x70, 0xFF]);
+    let mut c = comando();
+    c.env("FINRAG_API_KEY", "demo-mcp").env("FINRAG_ENV", valor);
+    let (saida, erro) = recusa(c);
+    assert_eq!(saida.status.code(), Some(1));
+    assert!(erro.contains("FINRAG_ENV"), "{erro}");
 }
 
 #[test]
