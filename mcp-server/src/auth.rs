@@ -84,7 +84,7 @@ pub struct Identidade {
 }
 
 /// Uma chave cadastrada, já validada. O hash fica em minúsculas.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Registro {
     nome: String,
     sha256: String,
@@ -98,6 +98,11 @@ impl Registro {
 
     pub fn persona(&self) -> Persona {
         self.persona
+    }
+
+    /// Usa o nome ou o hash da chave de demo sem ser a repetição exata dela.
+    fn conflita_com(&self, demo: &Self) -> bool {
+        (self.nome == demo.nome || self.sha256 == demo.sha256) && self != demo
     }
 }
 
@@ -115,7 +120,7 @@ struct RegistroBruto {
     persona: String,
 }
 
-/// Lê e valida o arquivo inteiro (regra 1 do ADR 0012).
+/// Lê e valida o arquivo inteiro: a regra 1 do ADR 0012 e os nomes e hashes reservados da regra 2.
 ///
 /// As mensagens do serde não são repassadas: elas repetem nomes de campo e valores, e um arquivo
 /// no formato errado pode ter um hash em qualquer um dos dois.
@@ -130,6 +135,7 @@ pub fn ler_registros(json: &str) -> Result<Vec<Registro>, ErroAuth> {
     })?;
     let mut registros = Vec::with_capacity(bruto.chaves.len());
     let (mut nomes, mut hashes) = (HashSet::new(), HashSet::new());
+    let demos = demos();
     for (i, item) in bruto.chaves.iter().enumerate() {
         let registro = ler_registro(item.get(), i + 1)?;
         let nome = &registro.nome;
@@ -139,6 +145,12 @@ pub fn ler_registros(json: &str) -> Result<Vec<Registro>, ErroAuth> {
         if !hashes.insert(registro.sha256.clone()) {
             return Err(ErroAuth::Arquivo(format!(
                 "o sha256 da chave {nome} está repetido em outra chave"
+            )));
+        }
+        if demos.iter().any(|d| registro.conflita_com(d)) {
+            return Err(ErroAuth::Arquivo(format!(
+                "a chave {nome} usa o nome ou o sha256 reservado de uma chave de demo. Use outro \
+                 nome e outra chave"
             )));
         }
         registros.push(registro);
@@ -215,7 +227,7 @@ impl Chaveiro {
         if producao {
             so_chaves_de_producao(registros)
         } else {
-            com_chaves_de_demo(registros)
+            Ok(com_chaves_de_demo(registros))
         }
     }
 
@@ -260,27 +272,15 @@ fn so_chaves_de_producao(registros: Vec<Registro>) -> Result<Chaveiro, ErroAuth>
     }
 }
 
-/// Regra 2: o arquivo pode repetir uma chave de demo, mas não dar a ela outro nome, outra persona
-/// ou outro hash.
-fn com_chaves_de_demo(mut registros: Vec<Registro>) -> Result<Chaveiro, ErroAuth> {
+/// Regra 2: as chaves de demo valem fora de produção, com ou sem arquivo. O `ler_registros` já
+/// recusou os conflitos, então o que está no arquivo com o hash de uma demo é a própria demo.
+fn com_chaves_de_demo(mut registros: Vec<Registro>) -> Chaveiro {
     for demo in demos() {
-        let conflito = registros
-            .iter()
-            .find(|r| r.nome == demo.nome || r.sha256 == demo.sha256);
-        match conflito {
-            None => registros.push(demo),
-            Some(r)
-                if r.nome == demo.nome && r.sha256 == demo.sha256 && r.persona == demo.persona => {}
-            Some(r) => {
-                return Err(ErroAuth::Arquivo(format!(
-                    "a chave {} conflita com a chave de demo {}: use outro nome e outra chave, ou \
-                     repita a de demo sem mudar nada",
-                    r.nome, demo.nome
-                )));
-            }
+        if !registros.contains(&demo) {
+            registros.push(demo);
         }
     }
-    Ok(Chaveiro { registros })
+    Chaveiro { registros }
 }
 
 fn demos() -> [Registro; 3] {

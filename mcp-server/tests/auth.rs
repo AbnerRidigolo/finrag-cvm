@@ -226,14 +226,30 @@ fn arquivo_pode_repetir_uma_chave_de_demo_identica() {
 }
 
 #[test]
-fn arquivo_nao_redefine_uma_chave_de_demo() {
-    for r in [
-        registro("outro-nome", HASH_DEMO_MCP, "mcp"),
-        registro("demo-mcp", HASH_DEMO_MCP, "analista"),
-        registro("demo-mcp", HASH, "mcp"),
-    ] {
-        let erro = recusa(&arquivo(&[r]), None);
-        assert!(erro.contains("demo"), "{erro}");
+fn hash_de_demo_com_outro_nome_ou_persona_e_erro_em_qualquer_ambiente() {
+    for ambiente in [None, PRODUCAO] {
+        for (nome, persona) in [("outro-nome", "mcp"), ("demo-mcp", "analista")] {
+            let erro = recusa(
+                &arquivo(&[registro(nome, HASH_DEMO_MCP, persona)]),
+                ambiente,
+            );
+            assert!(erro.contains(nome) && erro.contains("demo"), "{erro}");
+        }
+    }
+}
+
+/// No log, uma chave real com nome de demo passaria por uso da demo.
+#[test]
+fn nome_de_demo_com_outro_hash_e_erro_em_qualquer_ambiente() {
+    for ambiente in [None, PRODUCAO] {
+        for (nome, persona) in [
+            ("demo-analista", "analista"),
+            ("demo-assessor", "assessor"),
+            ("demo-mcp", "mcp"),
+        ] {
+            let erro = recusa(&arquivo(&[registro(nome, HASH, persona)]), ambiente);
+            assert!(erro.contains(nome) && erro.contains("reservad"), "{erro}");
+        }
     }
 }
 
@@ -252,14 +268,17 @@ fn producao_com_arquivo_sem_chaves_nao_sobe() {
 }
 
 #[test]
-fn producao_com_hash_de_demo_no_arquivo_nao_sobe() {
+fn producao_recusa_ate_a_repeticao_exata_de_uma_chave_de_demo() {
     for sha in [HASH_DEMO_MCP.to_string(), HASH_DEMO_MCP.to_uppercase()] {
         let a = arquivo(&[
             registro("agente-x", HASH, "mcp"),
-            registro("disfarce", &sha, "mcp"),
+            registro("demo-mcp", &sha, "mcp"),
         ]);
         let erro = recusa(&a, PRODUCAO);
-        assert!(erro.contains("disfarce") && erro.contains("demo"), "{erro}");
+        assert!(
+            erro.contains("demo-mcp") && erro.contains("produção"),
+            "{erro}"
+        );
     }
 }
 

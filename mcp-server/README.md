@@ -33,7 +33,7 @@ O formato é o do [ADR 0012](../docs/adr/0012-arquivo-unico-de-chaves.md), com e
 
 - Este servidor exige o escopo `mcp:read`, então só a persona `mcp` entra. `analista` e `assessor` são reconhecidas e recusadas.
 - O arquivo é validado inteiro na partida, e qualquer erro impede o servidor de subir. Um campo `escopos` é erro.
-- Fora de produção, `demo-analista`, `demo-assessor` e `demo-mcp` valem com ou sem arquivo. Em produção, um arquivo sem chaves ou com o hash de uma delas é recusado.
+- Fora de produção, `demo-analista`, `demo-assessor` e `demo-mcp` valem com ou sem arquivo. Os nomes e os hashes delas são reservados: o arquivo só pode repeti-las sem mudar nada. Em produção, nem isso, e um arquivo sem chaves também é recusado.
 - O arquivo é lido só na partida: cadastrar ou revogar uma chave exige reiniciar o servidor.
 
 Exemplo de configuração em um cliente MCP:
