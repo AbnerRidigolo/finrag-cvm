@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Este plano é a onda 3: a seção "Faixas" diz quem faz cada tarefa e quais arquivos pode tocar.
 
-**Status:** plano e decisões D1 a D11 aprovados pelo Abner em 2026-12-16. As decisões estão na seção "Decisões", no fim. Nenhuma faixa começa antes do merge da onda 2 na `main`.
+**Status:** plano e decisões D1 a D12 aprovados pelo Abner em 2026-12-16. As decisões estão na seção "Decisões", no fim. Nenhuma faixa começa antes do merge da onda 2 na `main`.
 
 **Goal:** Fazer o `/ask` responder em nome de uma persona autenticada, juntando em paralelo normas, fundos, demonstrações financeiras, séries macro e perfil do cliente, com toda linha de dado citável e com acesso aplicado no código.
 
@@ -47,7 +47,7 @@ Branch do integrador: `fase-4-contexto`. A Task 0 começou antes do merge da ond
 | 2 | Faixa `fase-4/clientes-sinteticos` | Tasks 7 e 8 |
 | 3 | Integrador, depois do merge das faixas | Tasks 9 a 12 |
 
-Nenhum arquivo aparece em duas linhas. O que não está na lista é pedido no `NOTAS-FAIXA.md`.
+Nenhum arquivo aparece em duas linhas. O que não está na lista é pedido no `NOTAS-FAIXA.md`. `config/api_keys.example.json` e o ADR 0012 são contrato com o servidor MCP em Rust: todos leem, ninguém desta fase altera.
 
 | Dono | Pode criar ou alterar |
 | :-- | :-- |
@@ -80,7 +80,7 @@ A faixa de SQL recebe só `frozenset[Dominio]` e não importa `finrag.auth`. Ass
   - `DiscardedRoute(route: str, reason: Literal["persona", "indisponivel"])`.
   - `Routing(requested: list[str] = [], used: list[str] = [], discarded: list[DiscardedRoute] = [], failed: list[str] = [])`.
   - `Answer`: `routes: list[str] = []`, `routing: Routing = Routing()`. `route` continua existindo e vale a primeira rota usada. `abstention_reason` ganha `"persona_scope"`.
-- Produces, em `Settings`: `finrag_env: Literal["development", "production"] = "development"`, `finrag_api_keys: dict[str, dict[str, str]] = {}`, `clientes_path: str = "data/sample/clientes_sinteticos.json"`, `collection_companhias: str = "cvm_releases"`, `collection_fundos_docs: str = "cvm_fundos_docs"`, `sql_timeout_s: float = 10`, `sql_max_linhas_contexto: int = 20`.
+- Produces, em `Settings`: `finrag_env: Literal["development", "production"] = "development"` (vazio vale `development`; outro valor impede a partida), `finrag_api_keys_file: str = ""` (ADR 0012), `clientes_path: str = "data/sample/clientes_sinteticos.json"`, `collection_companhias: str = "cvm_releases"`, `collection_fundos_docs: str = "cvm_fundos_docs"`, `sql_timeout_s: float = 10`, `sql_max_linhas_contexto: int = 20`.
 
 **Por que `conectar_ouro` existe:** o DuckDB recusa duas conexões ao mesmo arquivo, no mesmo processo, com configurações diferentes (`Can't open a connection to same database file with a different configuration`). Conferido na 2.0.1. Sem um ponto único, o `DataVersionReader` e o text-to-SQL colidiriam sob carga.
 
@@ -125,17 +125,17 @@ def test_conexao_recusa_arquivo_configuracao_e_escrita(sql):
 - Test: `tests/test_auth_personas.py`, `tests/test_auth_chaves.py`
 
 **Interfaces:**
-- Consumes: `Rota`, `Colecao`, `Dominio`, `ROTAS` (Task 0); `DiscardedRoute` (Task 0).
+- Consumes: `Rota`, `Colecao`, `Dominio`, `ROTAS` (Task 0); `DiscardedRoute` (Task 0); o formato e as regras do [ADR 0012](../../adr/0012-arquivo-unico-de-chaves.md), com `config/api_keys.example.json` como contrato.
 - Produces:
   - `Persona = Literal["analista", "assessor", "mcp"]`.
   - `@dataclass(frozen=True) Politica(rotas: frozenset[Rota], colecoes: frozenset[Colecao], dominios: frozenset[Dominio], acoes: frozenset[str], escopos: frozenset[str])`.
   - `POLITICAS: Mapping[Persona, Politica]`, com os valores da tabela abaixo.
-  - `@dataclass(frozen=True) Acesso(persona: Persona, chave_id: str, client_id: str | None = None)`, com a propriedade `politica`.
+  - `@dataclass(frozen=True) Acesso(persona: Persona, chave_id: str, client_id: str | None = None)`, com a propriedade `politica`. `chave_id` é o `nome` da chave no arquivo, ou o nome da chave de demo.
   - `ACESSO_INTERNO = Acesso("mcp", "interno")`: o padrão da CLI e da avaliação, sem clientes nem ações.
   - `filtrar_rotas(acesso: Acesso, rotas: Sequence[Rota]) -> tuple[list[Rota], list[DiscardedRoute]]`, que preserva a ordem e usa `reason="persona"`.
   - `CHAVES_DEMO: dict[str, Persona] = {"demo-analista": "analista", "demo-assessor": "assessor", "demo-mcp": "mcp"}`.
-  - `class RegistroChaves(chaves: Mapping[str, Mapping[str, str]], ambiente: str)`, com `autenticar(token: str) -> Acesso | None` e `demo_ativa: bool`. `chaves` mapeia o SHA-256 em hexadecimal da chave para `{"persona": ..., "id": ...}`.
-  - `class ConfiguracaoInsegura(RuntimeError)`.
+  - `class RegistroChaves(arquivo: str | Path = "", ambiente: Literal["development", "production"] = "development")`, com `autenticar(token: str) -> Acesso | None` e `demo_ativa: bool`. Lê e valida o arquivo inteiro no construtor; `arquivo` vazio quer dizer sem arquivo. Os escopos nunca vêm do arquivo: saem de `POLITICAS[persona].escopos`.
+  - `class ConfiguracaoInsegura(RuntimeError)`: todo erro do arquivo ou do ambiente. A mensagem cita o `nome` (ou a posição da entrada, se o nome falta), e nunca a chave nem o hash.
 
 | Persona | Rotas | Coleções | Domínios do SQL | Ações | Escopos |
 | :-- | :-- | :-- | :-- | :-- | :-- |
@@ -148,15 +148,38 @@ def test_conexao_recusa_arquivo_configuracao_e_escrita(sql):
   - `test_assessor_nao_ve_companhias`: `financeiro`, `companhias` (coleção) e `companhias` (domínio) ausentes.
   - `test_so_assessor_ve_cliente`.
   - `test_filtrar_rotas_descarta_e_registra`: `filtrar_rotas(Acesso("assessor", "x"), ["financeiro", "macro"])` devolve `(["macro"], [DiscardedRoute(route="financeiro", reason="persona")])`.
-  - `test_chave_configurada_autentica_pelo_hash`, `test_chave_errada_e_vazia_devolvem_none`.
-  - `test_demo_vale_em_development_e_e_recusada_em_production`.
-  - `test_production_sem_chave_nao_sobe`: `RegistroChaves({}, "production")` levanta `ConfiguracaoInsegura`.
-  - `test_hash_da_chave_demo_configurado_em_production_e_recusado`: levanta `ConfiguracaoInsegura`.
-  - `test_persona_invalida_na_configuracao`: levanta `ConfiguracaoInsegura` e cita o `id`, nunca o hash.
+  - `test_contrato_do_arquivo_de_exemplo`: lê o próprio `config/api_keys.example.json`, sem cópia no teste, e compara com valores literais. O Rust tem o equivalente:
+
+```python
+CONTRATO = {
+    "demo-analista": ("analista", {"research:read", "actions:report"}),
+    "demo-assessor": ("assessor", {"funds:read", "clients:read", "actions:log"}),
+    "demo-mcp": ("mcp", {"mcp:read"}),
+}
+
+def test_contrato_do_arquivo_de_exemplo():
+    entradas = json.loads(EXEMPLO.read_text(encoding="utf-8"))["chaves"]
+    assert [e["nome"] for e in entradas] == list(CONTRATO)
+    registro = RegistroChaves(EXEMPLO)
+    for nome, (persona, escopos) in CONTRATO.items():
+        acesso = registro.autenticar(nome)  # nas chaves de demo, a chave é o próprio nome
+        assert (acesso.chave_id, acesso.persona) == (nome, persona)
+        assert acesso.politica.escopos == escopos
+```
+
+  - `test_exemplo_tem_o_hash_das_chaves_de_demo`: cada `sha256` é o da chave de demo de mesmo nome. Sem ele, o teste de contrato passaria só pelas chaves fixas no código.
+  - `test_chave_do_arquivo_autentica_com_o_nome_como_chave_id`, `test_chave_errada_e_vazia_devolvem_none`, `test_sha256_em_maiusculas_e_aceito`.
+  - `test_arquivo_invalido_impede_a_partida`, parametrizado, sempre com `ConfiguracaoInsegura`: arquivo inexistente, JSON inválido, sem `chaves`, campo a mais na raiz, `escopos` na entrada, campo a menos, `nome` vazio, `nome` repetido, `sha256` com 63 dígitos, `sha256` com letra fora do hexadecimal, `sha256` repetido (também quando só muda a caixa) e persona fora da tabela.
+  - `test_erro_cita_o_nome_e_nunca_a_chave_nem_o_hash`.
+  - `test_demo_vale_em_development_com_e_sem_arquivo`.
+  - `test_demo_repetida_no_arquivo`: com os mesmos `nome` e persona é aceita em `development`; com outro `nome` ou outra persona é erro.
+  - `test_demo_e_recusada_em_production`: com um arquivo válido de outra chave, `autenticar("demo-mcp")` devolve `None` e `demo_ativa` é falso.
+  - `test_production_exige_arquivo_com_chave`: sem arquivo e com `{"chaves": []}`.
+  - `test_production_recusa_hash_de_demo_no_arquivo`: com `config/api_keys.example.json` em `production`.
 - [ ] **Step 2: Rodar e ver falhar:** `python -m pytest tests/test_auth_personas.py tests/test_auth_chaves.py -v`
-- [ ] **Step 3: Implementar**, com `hashlib.sha256` e `hmac.compare_digest`. A chave crua nunca vai para log nem para `chave_id`.
+- [ ] **Step 3: Implementar**, com Pydantic (`extra="forbid"`), `hashlib.sha256` e `hmac.compare_digest`. O erro do Pydantic traz o valor recebido, então é traduzido, e não repassado. A chave crua nunca vai para log nem para `chave_id`.
 - [ ] **Step 4: Rodar e ver passar.**
-- [ ] **Step 5: Commit:** `feat(auth): personas, política de acesso no código e chaves com hash (AUT-01, AUT-02, AUT-04)`
+- [ ] **Step 5: Commit:** `feat(auth): personas, política de acesso no código e arquivo único de chaves (AUT-01, AUT-02, AUT-04)`
 
 ### Task 2: RAG em três coleções (CTX-01)
 
@@ -468,11 +491,15 @@ def test_limit_imposto(entrada, fim):
 ### Task 10: API, interface e núcleo offline (AUT-01, AUT-03, NFR-01, CTX-01)
 
 **Files:**
-- Modify: `src/finrag/api.py`, `src/finrag/factory.py`, `src/finrag/pipeline.py`, `src/finrag/static/index.html`, `docker-compose.yml`, `.env.example`, `.github/workflows/ci.yml`, `tests/test_agent_api.py`, `tests/test_config.py`, `tests/test_interface.py`, `tests/conftest.py`
+- Modify: `src/finrag/api.py`, `src/finrag/factory.py`, `src/finrag/pipeline.py`, `src/finrag/static/index.html`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.github/workflows/ci.yml`, `tests/test_agent_api.py`, `tests/test_config.py`, `tests/test_interface.py`, `tests/conftest.py`
 - Test: `tests/test_api_auth.py`
 
 **Interfaces:**
 - `create_app(agent=None, chaves: RegistroChaves | None = None, clientes: RepositorioClientes | None = None)`.
+- Sem `chaves`, `create_app` monta `RegistroChaves(settings.finrag_api_keys_file, settings.finrag_env)` na partida, e não na primeira pergunta: pelo ADR 0012, um arquivo inválido impede a API de subir.
+- `docker-compose.yml`, serviço `api`: `FINRAG_ENV: ${FINRAG_ENV:-development}`, `FINRAG_API_KEYS_FILE: ${FINRAG_API_KEYS_FILE:-}` e o volume `./config:/app/config:ro`, porque a imagem não copia `config/`. O caminho relativo `config/api_keys.json` vale dentro e fora do contêiner. Sem `.env`, a variável fica vazia e o `core` sobe com as chaves de demo (NFR-01).
+- `.env.example`: `FINRAG_ENV=development` e `FINRAG_API_KEYS_FILE=` vazio, com o comentário de que o arquivo é o mesmo do servidor MCP e de como gerar uma chave longa e o `sha256` dela.
+- `.gitignore`: `config/api_keys.json`, o arquivo real (NFR-09).
 - `POST /ask`, corpo `{"question": str, "client_id": str | None}`:
 
 | Situação | Resposta |
@@ -488,7 +515,7 @@ def test_limit_imposto(entrada, fim):
 - `pipeline index <dir> --colecao normas|fundos_docs` (padrão `normas`).
 - `build_agent` monta `sql`, `clientes` e `colecoes`. `companhias` e `fundos_docs` entram como `Callable` (carga preguiçosa). Com `VECTOR_STORE=pinecone`, cada coleção é um namespace. Antes de recuperar, o agente chama `colecoes.atualizar(data_version)`. O `data_version` inclui os ids de `cvm_releases` (ADR 0007), mas não os de `fundos_docs`: depois de indexar nela pela CLI, a API precisa ser reiniciada, e o README diz isso.
 
-- [ ] **Step 1: Testes que falham** em `tests/test_api_auth.py`: um teste por linha da tabela; `test_401_vem_antes_do_422_do_corpo`; `test_production_recusa_demo`; `test_clients_so_para_assessor`; `test_demo_keys_vazio_em_production`; `test_chave_nao_aparece_no_log` (`caplog`); `test_nucleo_offline_responde_financeiro_e_macro` (agente de `build_agent()`, uma pergunta de exemplo de cada domínio, com `sources[0].kind == "sql"`). Nos testes existentes, um helper em `conftest.py` manda `Authorization: Bearer demo-analista`.
+- [ ] **Step 1: Testes que falham** em `tests/test_api_auth.py`: um teste por linha da tabela; `test_401_vem_antes_do_422_do_corpo`; `test_arquivo_de_chaves_invalido_impede_a_partida`; `test_chave_do_arquivo_responde_ao_ask`; `test_production_recusa_demo`; `test_clients_so_para_assessor`; `test_demo_keys_vazio_em_production`; `test_chave_nao_aparece_no_log` (`caplog`); `test_nucleo_offline_responde_financeiro_e_macro` (agente de `build_agent()`, uma pergunta de exemplo de cada domínio, com `sources[0].kind == "sql"`). Nos testes existentes, um helper em `conftest.py` manda `Authorization: Bearer demo-analista`.
 - [ ] **Step 2: Rodar e ver falhar:** `python -m pytest tests/test_api_auth.py -v`
 - [ ] **Step 3: Implementar.** Usar `HTTPBearer(auto_error=False)` e levantar o 401 no código, porque o status automático do FastAPI mudou entre versões. Na interface: seletor de persona, seletor de cliente para o assessor, rotas usadas, aviso de rota descartada e SQL visível na fonte, sempre como texto.
 - [ ] **Step 4: Rodar a suíte inteira.**
@@ -524,13 +551,13 @@ def test_limit_imposto(entrada, fim):
 ### Task 12: ADRs, guia e fechamento (NFR-05, NFR-06)
 
 **Files:**
-- Create: `docs/adr/0012-text-to-sql-validado.md`, `docs/adr/0013-personas-e-politica-no-codigo.md`, `docs/adr/0014-rotas-paralelas-e-colecoes.md`, `docs/estudo/contexto.md`
+- Create: `docs/adr/0013-text-to-sql-validado.md`, `docs/adr/0014-personas-e-politica-no-codigo.md`, `docs/adr/0015-rotas-paralelas-e-colecoes.md`, `docs/estudo/contexto.md`
 - Modify: `README.md`, `CLAUDE.md`, `docs/superpowers/plans/2026-11-30-finrag-roadmap.md`
 
-- [ ] **Step 1: ADRs.** Conferir antes se outro worktree já usou os números.
-  - 0012: controle na validação, e não na geração, contra o Cypher por template; duas camadas (AST e conexão isolada); modo offline por exemplos da camada.
-  - 0013: política por persona no código, chaves com hash, demo fora de produção.
-  - 0014: paralelismo com falha isolada, três coleções e o que fica em cada uma.
+- [ ] **Step 1: ADRs.** O 0012 já é o do arquivo único de chaves. Conferir antes se outro worktree usou os números seguintes.
+  - 0013: controle na validação, e não na geração, contra o Cypher por template; duas camadas (AST e conexão isolada); modo offline por exemplos da camada.
+  - 0014: política por persona aplicada no código, rota proibida descartada e registrada, e o domínio do SQL limitado pela persona. Para o arquivo de chaves, os escopos e as chaves de demo, cita o ADR 0012 sem repetir a decisão.
+  - 0015: paralelismo com falha isolada, três coleções e o que fica em cada uma.
 - [ ] **Step 2: Guia `docs/estudo/contexto.md`** no modelo, com os números da Task 11 e a sessão como `Status: pendente`.
 - [ ] **Step 3: README:** como perguntar com cada persona, os resultados e as limitações: clientes sintéticos, conjunto de SQL sobre a amostra, sem junção entre companhias e fundos.
 - [ ] **Step 4: Suíte completa, gate, relatório, smoke do compose e revisão do branch inteiro** (`superpowers:requesting-code-review`).
@@ -545,6 +572,10 @@ def test_limit_imposto(entrada, fim):
 - **D1. Quem rascunha os conjuntos de SQL e de roteador.** (Aprovada em 2026-12-16.) O EVL-03 exige uma família diferente da do gerador e da do juiz. O gerador publicado é da OpenAI, e o juiz indicado no README é da Anthropic. Portanto, nem o Claude nem o Codex podem rascunhar. **Recomendo** uma terceira família, como o Gemini, usada por você com o prompt pronto da Task 11, e depois a sua revisão de cerca de 160 casos. O código pode entrar na `main` antes disso, mas a fase não fecha sem os números.
 - **D2. O `/ask` passa a exigir chave.** (Aprovada em 2026-12-16.) É o que o AUT-01 pede, mas quebra qualquer chamada atual sem `Authorization`. As chaves `demo-*` valem sempre que `FINRAG_ENV` não é `production`, inclusive com LLM pago, porque a porta do compose só escuta em `127.0.0.1`. O risco é publicar sem definir `FINRAG_ENV`; a Fase 12 precisa fixar essa variável no Terraform.
 - **D3. Regulamentos de fundos continuam na coleção de normas.** (Aprovada em 2026-12-16.) Os 16 documentos atuais misturam resoluções e 3 regulamentos. Mover os regulamentos para `fundos_docs` mudaria a recuperação e quebraria a comparação com a v0.3. **Recomendo** deixar como está: `fundos_docs` nasce vazia, para documentos novos, e ninguém perde acesso, porque todas as personas leem as duas. A consequência é que a rota `fundos` precisa buscar nas duas coleções quando o grafo não atende (Task 9), ou perderia os regulamentos que a v0.3 encontra.
+
+**Aprovada pelo Abner em 2026-12-16, na coordenação da onda 3**
+
+- **D12. A API e o servidor MCP leem um arquivo único de chaves, e os escopos saem da persona.** O arquivo, apontado por `FINRAG_API_KEYS_FILE`, traz só `nome`, `sha256` e `persona`. O contrato está no [ADR 0012](../../adr/0012-arquivo-unico-de-chaves.md) e em `config/api_keys.example.json`, e substitui o mapa de chaves que este plano punha no `Settings`.
 
 **Decisões técnicas, aprovadas pelo Abner em 2026-12-16 com o padrão escolhido**
 
@@ -561,7 +592,7 @@ def test_limit_imposto(entrada, fim):
 
 | Requisito | Tasks | Requisito | Tasks |
 | :-- | :-- | :-- | :-- |
-| AUT-01 | 1, 10 | CTX-03 | 4 |
+| AUT-01 | 0, 1, 10 | CTX-03 | 4 |
 | AUT-02 | 1, 2, 9 | CTX-04 | 0, 5 |
 | AUT-03 | 7, 10 | CTX-05 | 9 |
 | AUT-04 | 1, 9 | CTX-06 | 0, 5, 9 |
