@@ -2,5 +2,6 @@
 
 pub mod auth;
 pub mod entrada;
+pub mod financeiro;
 pub mod macro_bcb;
 pub mod ouro;
