@@ -29,7 +29,7 @@ Um arquivo JSON, apontado por `FINRAG_API_KEYS_FILE`, é lido pelos dois process
 
 Regras que os dois lados seguem:
 
-1. **O arquivo é validado inteiro na partida, e qualquer erro impede o processo de subir.** É erro: campo a mais (inclusive `escopos`) ou a menos, `nome` vazio ou repetido, `sha256` que não tenha 64 dígitos hexadecimais ou que se repita, e persona fora da tabela. Maiúsculas no `sha256` são aceitas. A mensagem cita o `nome`, e nunca a chave nem o hash.
+1. **O arquivo é validado inteiro na partida, e qualquer erro impede o processo de subir.** É erro: campo a mais (inclusive `escopos`), a menos ou repetido no mesmo objeto, `nome` vazio (só espaços conta como vazio) ou repetido, `sha256` que não tenha 64 dígitos hexadecimais ou que se repita, e persona fora da tabela. Maiúsculas no `sha256` são aceitas. A mensagem cita o `nome`, e nunca a chave nem o hash.
 2. **Chaves de demo.** `demo-analista`, `demo-assessor` e `demo-mcp` ficam fixas no código e valem fora de produção, com ou sem arquivo. Por isso, o modo offline sobe sem `.env` (NFR-01). Um arquivo que repete uma chave de demo com os mesmos `nome` e persona é aceito fora de produção. Os três nomes e os três hashes são reservados: um hash de demo com outro nome ou outra persona, ou um nome de demo com outro hash, é erro em qualquer ambiente. Sem isso, duas chaves diferentes apareceriam no log com o mesmo nome.
 3. **`FINRAG_ENV=production`** exige o arquivo, com pelo menos uma chave, e recusa na partida um arquivo que contenha o hash de uma chave de demo.
 4. **`FINRAG_ENV`** só aceita `development` (o padrão, também quando vazio) e `production`. Outro valor, como `prod`, impede a partida: tratá-lo como desenvolvimento aceitaria as chaves de demo num ambiente publicado.
