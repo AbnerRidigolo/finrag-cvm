@@ -53,6 +53,8 @@ O integrador escreve primeiro, sozinho, o **contrato da prata**: os schemas Parq
 
 Depende das ondas 1 e 2. As faixas são `fase-4/auth-personas` (AUT), `fase-4/text-to-sql` (CTX-02 a 04 e CTX-06, sob `src/finrag/context/sql/`) e `fase-4/clientes-sinteticos` (CTX-07, NFR-08). O roteador com múltiplas rotas (CTX-05) mexe no `agent.py`, então fica com o integrador.
 
+**Plano detalhado da onda 3:** [`2026-12-16-fase-4-contexto.md`](2026-12-16-fase-4-contexto.md), com os arquivos de cada faixa e as decisões que dependem do Abner. A CTX-01 (coleções do RAG) fica na faixa `fase-4/auth-personas`.
+
 ### Onda 4 · Fases 6 e 7 em paralelo
 
 `fase-6/guardrails` (`src/finrag/guardrails/`) e `fase-7/gateway` (`src/finrag/gateway/`, `config/models.yaml`, `config/routing.yaml`). A Fase 9 (treino e estudo) pode rodar aqui também, porque só depende da avaliação. O treino roda em GPU do Kaggle ou do Colab, fora do Orca.
