@@ -9,7 +9,7 @@ qualquer um destes motivos:
 - `embute_documento`: pelo menos metade de um documento do benchmark está dentro dele.
 
 Os documentos aceitos ainda passam pela checagem por trecho, porque regulamentos de fundos
-diferentes repetem cláusulas inteiras.
+diferentes repetem cláusulas inteiras. O timbre da CVM fica fora de todas as contas.
 """
 
 from __future__ import annotations
@@ -59,9 +59,9 @@ def checar_documento(
     arquivo: str, titulo: str, sha256: str, texto: str, bench: Benchmark
 ) -> Checagem:
     sha_t = sha_texto(texto)
-    blocos = amostrar_blocos(texto)
+    blocos = amostrar_blocos(texto) - bench.timbre
     identidade = (_palavras(PurePath(arquivo).stem), _palavras(titulo))
-    embutidos = {d.arquivo: conter(d.blocos, blocos) or 0.0 for d in bench.docs}
+    embutidos = {d.arquivo: conter(d.blocos - bench.timbre, blocos) or 0.0 for d in bench.docs}
     mais_parecido = max(embutidos, key=embutidos.__getitem__, default=None)
     embutido = embutidos[mais_parecido] if mais_parecido else 0.0
     contencao = conter(blocos, bench.todos_os_blocos) or 0.0
@@ -87,7 +87,7 @@ def checar_documento(
 def checar_trecho(texto: str, bench: Benchmark) -> str | None:
     """Motivo do descarte, ou None. Um trecho sem nenhum bloco amostrado não pode ser
     conferido, então também sai: na dúvida, fica fora do treino."""
-    contencao = conter(amostrar_blocos(texto), bench.todos_os_blocos)
+    contencao = conter(amostrar_blocos(texto) - bench.timbre, bench.todos_os_blocos)
     if contencao is None:
         return "nao_medivel"
     return "quase_copia" if contencao >= LIMITE_CONTENCAO else None

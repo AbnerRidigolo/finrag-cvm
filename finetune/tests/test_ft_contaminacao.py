@@ -215,3 +215,37 @@ def test_impressoes_versionadas_reconhecem_os_trechos_da_baseline():
 def test_termos_de_identidade_versionados(titulo, recusa):
     r = checar_documento("doc.pdf", titulo, "f" * 64, prosa(20), carregar_benchmark())
     assert ("termo_de_identidade" in r.motivos) is recusa
+
+
+# --- timbre: o rodapé da CVM se repete em toda norma e não é conteúdo do benchmark
+
+
+@pytest.fixture()
+def bench_com_timbre() -> tuple[Benchmark, str]:
+    timbre = prosa(500, 60)
+    docs = []
+    for i in range(8):
+        blocos = frozenset(amostrar_blocos(f"{prosa(600 + i, 300)} {timbre} {prosa(700 + i, 300)}"))
+        docs.append(DocBenchmark(f"norma{i}.pdf", [r"\bxyz\b"], "total", f"{i}", f"t{i}", blocos))
+    return Benchmark("gpt-6-sol", docs), timbre
+
+
+def test_trecho_que_so_tem_o_timbre_em_comum_fica(bench_com_timbre):
+    b, timbre = bench_com_timbre
+    assert checar_trecho(f"{prosa(800, 40)} {timbre}", b) is None
+
+
+def test_timbre_nao_esconde_conteudo_copiado(bench_com_timbre):
+    b, timbre = bench_com_timbre
+    copiado = " ".join(prosa(603, 300).split()[50:200])
+    assert checar_trecho(f"{timbre} {copiado}", b) == "quase_copia"
+
+
+def test_trecho_so_de_timbre_nao_e_medivel(bench_com_timbre):
+    b, timbre = bench_com_timbre
+    assert checar_trecho(timbre, b) == "nao_medivel"
+
+
+def test_timbre_do_benchmark_versionado_e_pequeno():
+    b = carregar_benchmark()
+    assert 0 < len(b.timbre) < 0.01 * len(b.todos_os_blocos)

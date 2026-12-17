@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import re
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,6 +45,11 @@ TERMOS_FIDC = {
 }
 
 
+# Um bloco presente em tantos dos 16 documentos é o rodapé da CVM (endereço e telefones), que
+# toda norma repete. Contá-lo como conteúdo acusava trechos limpos de outras resoluções.
+DOCS_DO_TIMBRE = 8
+
+
 @dataclass
 class DocBenchmark:
     arquivo: str
@@ -58,10 +64,13 @@ class DocBenchmark:
 class Benchmark:
     gerador_perguntas: str
     docs: list[DocBenchmark]
-    todos_os_blocos: frozenset[str] = field(init=False)
+    timbre: frozenset[str] = field(init=False)
+    todos_os_blocos: frozenset[str] = field(init=False)  # sem o timbre
 
     def __post_init__(self) -> None:
-        self.todos_os_blocos = frozenset().union(*(d.blocos for d in self.docs))
+        frequencia = Counter(b for d in self.docs for b in d.blocos)
+        self.timbre = frozenset(b for b, n in frequencia.items() if n >= DOCS_DO_TIMBRE)
+        self.todos_os_blocos = frozenset(frequencia) - self.timbre
 
 
 def trechos_da_baseline(caminho: Path = BASELINE / "answer_eval.jsonl") -> dict[str, list[str]]:

@@ -1,0 +1,821 @@
+{
+ "meta": {
+  "commit": "47e78d3",
+  "criado_em": "2026-12-17T00:32:00+00:00",
+  "benchmark_sha256": "68d4372976d73898469115b61a0564c9aedb8f521d807ddcf346f09d26c91582",
+  "limites": {
+   "bloco_caracteres": 48,
+   "amostra": 32,
+   "contencao": 0.5,
+   "docs_do_timbre": 8,
+   "fracao_validacao": 0.1
+  },
+  "trechos": 7713,
+  "trechos_por_split": {
+   "treino": 6768,
+   "validacao": 945
+  }
+ },
+ "documentos": [
+  {
+   "arquivo": "resol008consolid.pdf",
+   "tipo": "norma",
+   "sha256": "84071842d9548d8323e85a3268856683f993cacb5e358607ff789f7a518a6448",
+   "sha256_texto": "e182d808dc64271f3deedc94791bf65a12870dbd1425e7925529abcae2a5fc43",
+   "contencao": 0.0178,
+   "embutido": 0.0031,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 53,
+   "descartados": {
+    "quase_copia": 2
+   },
+   "grupo": "resol008consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol009consolid_Atualizada251.pdf",
+   "tipo": "norma",
+   "sha256": "57f0d5f4b7a3e6461e1bb3abcc0138c072ef0792539db922fa0fc48cdfa1871f",
+   "sha256_texto": "3be9c4e3a1099846ecdd8bfd85fa9248ac964c0214cb244119dd9a1c1b5498ed",
+   "contencao": 0.0104,
+   "embutido": 0.0108,
+   "mais_parecido": "resol175consolid_Anexo12.pdf",
+   "trechos": 97,
+   "descartados": {},
+   "grupo": "resol009consolid_Atualizada251.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol011consolid.pdf",
+   "tipo": "norma",
+   "sha256": "875c22d3e6b40cba93741f4dd021cb72a24f6b6061c5bc689532b4f7dc39c035",
+   "sha256_texto": "bfed7a569ba35f1fd78cf62b4d8f4c16a07fcface4ef8a538266265d3234788e",
+   "contencao": 0.0581,
+   "embutido": 0.0179,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 66,
+   "descartados": {
+    "nao_medivel": 1,
+    "quase_copia": 2
+   },
+   "grupo": "resol011consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol013consolid.pdf",
+   "tipo": "norma",
+   "sha256": "73bd4f205e8fd480d51f3064f2917783f4712574b895c6018ed431240a6a1e22",
+   "sha256_texto": "e0f0a7d8cb4c12f3f79ea37bb059e802e02faa488bddee6479030bda781439a5",
+   "contencao": 0.037,
+   "embutido": 0.006,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 38,
+   "descartados": {
+    "nao_medivel": 1,
+    "quase_copia": 3
+   },
+   "grupo": "resol013consolid.pdf",
+   "split": "validacao"
+  },
+  {
+   "arquivo": "resol017consolid.pdf",
+   "tipo": "norma",
+   "sha256": "bf999be411f7857eeb346e661ff2ce987e7b73123c1c3df33df43b83832d9998",
+   "sha256_texto": "b27478d55fdce50ec194c63329fa81602912530e1e2cbca346a182ba27f72a27",
+   "contencao": 0.0247,
+   "embutido": 0.006,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 40,
+   "descartados": {
+    "quase_copia": 1,
+    "nao_medivel": 1
+   },
+   "grupo": "resol017consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol019consolid_Atualizada250.pdf",
+   "tipo": "norma",
+   "sha256": "08358bfd508b60adc0061f051ac10587f2ceb12b9ef0a60f6b087f0489371a43",
+   "sha256_texto": "a0cd024fb71369186f0c1f6bcaeca20db92a13f715ab238feccf6ae92bf7e200",
+   "contencao": 0.0183,
+   "embutido": 0.0076,
+   "mais_parecido": "resol175consolid_Anexo10.pdf",
+   "trechos": 81,
+   "descartados": {
+    "quase_copia": 2
+   },
+   "grupo": "resol019consolid_Atualizada250.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol020consolid.pdf",
+   "tipo": "norma",
+   "sha256": "44c35bf72de29544a82aab3eb0543ca56f82344b8b684f2c293a128f94264268",
+   "sha256_texto": "e4111bcf969f0140626b2fe101c8a4fd168c47e1f918a997e4580f3e291384cc",
+   "contencao": 0.0211,
+   "embutido": 0.0036,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 43,
+   "descartados": {
+    "quase_copia": 2,
+    "nao_medivel": 1
+   },
+   "grupo": "resol020consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol021consolid.pdf",
+   "tipo": "norma",
+   "sha256": "b7d034c3bcd63f3f0db7f090d9fbd73eb0fc06683981bc338b4295d047897608",
+   "sha256_texto": "001721a84af33c373373a01ede1aa49d57c379c1dcb641a781817013a8880816",
+   "contencao": 0.0179,
+   "embutido": 0.0083,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 116,
+   "descartados": {
+    "quase_copia": 2
+   },
+   "grupo": "resol021consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol030consolid.pdf",
+   "tipo": "norma",
+   "sha256": "354452b6662b1a2e5408085a27ada235ee638738315d581d2cbe09f4d5437091",
+   "sha256_texto": "8d2b2dc3816f9ec40ce6a1de650ba8d0e89007df05187ca79603e28644acd88d",
+   "contencao": 0.0413,
+   "embutido": 0.0036,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 28,
+   "descartados": {
+    "quase_copia": 1
+   },
+   "grupo": "resol030consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol031consolid.pdf",
+   "tipo": "norma",
+   "sha256": "6af69b1f0a8d64b3f1f51c0a4df486090a43a72aef2cf478bd4809fa99e7751a",
+   "sha256_texto": "8e9c25e7750d2a32f7afa727ba5660918f375cd44fbba5038c47c94bf551a712",
+   "contencao": 0.0115,
+   "embutido": 0.006,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 91,
+   "descartados": {
+    "quase_copia": 1
+   },
+   "grupo": "resol031consolid.pdf",
+   "split": "validacao"
+  },
+  {
+   "arquivo": "resol032consolid.pdf",
+   "tipo": "norma",
+   "sha256": "ac6bc5d3244fc4b38a454e19f7865ede82aac5440d581940793bba805ec46dbd",
+   "sha256_texto": "2deb98a07aaf3a97d7d4fb930051e1f36dd2a242b1e739de5fa512e3c45a2155",
+   "contencao": 0.0214,
+   "embutido": 0.006,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 43,
+   "descartados": {
+    "quase_copia": 1
+   },
+   "grupo": "resol032consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol035consolid.pdf",
+   "tipo": "norma",
+   "sha256": "c574bf5fb779a80821884b53a10430ac39db89c6fa11a272e34405efe5f831de",
+   "sha256_texto": "837fa57960433d62c20a54bb80b295b5cdf79b4f99d8fff4b082f75b6217dda4",
+   "contencao": 0.0118,
+   "embutido": 0.0076,
+   "mais_parecido": "resol175consolid_Anexo10.pdf",
+   "trechos": 139,
+   "descartados": {
+    "quase_copia": 4,
+    "nao_medivel": 2
+   },
+   "grupo": "resol035consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol043consolid.pdf",
+   "tipo": "norma",
+   "sha256": "fa40f0262ddf2dadd5d4021185b78b4f0c2f918f6cedbf23064bbb2b3a8b055b",
+   "sha256_texto": "7c7e194c00e9b32040fddd6cd7fecdccf29ceb5fff8fa4c53a7ef6b40f07421b",
+   "contencao": 0.0337,
+   "embutido": 0.006,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 28,
+   "descartados": {
+    "quase_copia": 1
+   },
+   "grupo": "resol043consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol044consolid.pdf",
+   "tipo": "norma",
+   "sha256": "b6f0d6b751860e9937870e57173dd663495b15ef50f22f440224f2f2881c2977",
+   "sha256_texto": "7bf0b95dc9c50a5238e793e6d71c76c811a05d587a4a5e12ce17349f627660e9",
+   "contencao": 0.035,
+   "embutido": 0.0081,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 56,
+   "descartados": {
+    "nao_medivel": 2
+   },
+   "grupo": "resol044consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol045consolid.pdf",
+   "tipo": "norma",
+   "sha256": "51a7114d226392badde31bc28140e787765d2ee719c3f564b305b96d3305152e",
+   "sha256_texto": "a7ea2c679fbba2742a0492185388f5b05b77a5c3ec0fd1395d0bccc9dc778211",
+   "contencao": 0.0053,
+   "embutido": 0.0108,
+   "mais_parecido": "resol175consolid_Anexo12.pdf",
+   "trechos": 187,
+   "descartados": {
+    "nao_medivel": 7,
+    "quase_copia": 1
+   },
+   "grupo": "resol045consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol050consolid.pdf",
+   "tipo": "norma",
+   "sha256": "c69a26c3fa568b12c2c2445c42f17f28d873483f4292b9f95be15e562953f3eb",
+   "sha256_texto": "02a103ce11e2ca5ad658095972e0cee54b2fe5fa3a17fc5893f89b543e251a1b",
+   "contencao": 0.0057,
+   "embutido": 0.0023,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 115,
+   "descartados": {
+    "nao_medivel": 1,
+    "quase_copia": 1
+   },
+   "grupo": "resol050consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol060consolid.pdf",
+   "tipo": "norma",
+   "sha256": "3b9e329e659378cb8b0ae0e73325857a84b19e9a051fdf59c2385b6262e5bd66",
+   "sha256_texto": "69304582f248017f0ab5385d5f56b7c7fe2ee910ef2132a8d892e7ba3035d892",
+   "contencao": 0.0219,
+   "embutido": 0.025,
+   "mais_parecido": "resol175consolid_Anexo02.pdf",
+   "trechos": 260,
+   "descartados": {
+    "quase_copia": 7,
+    "nao_medivel": 1
+   },
+   "grupo": "resol060consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol077consolid.pdf",
+   "tipo": "norma",
+   "sha256": "1c8f8a364934df8bd41df4ca2437e0c838d407e6d50f2d6c193c4f839fe1efa7",
+   "sha256_texto": "d21236407c220ba387a8df56950cc4aaa82886e6d4a7cd54c080398a05d4d3a8",
+   "contencao": 0.0046,
+   "embutido": 0.0008,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 47,
+   "descartados": {},
+   "grupo": "resol077consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol080consolid.pdf",
+   "tipo": "norma",
+   "sha256": "5a0f0078c65b815f48e0c4c9d46847f27e4ac7d370ef3389826fef68581ff7de",
+   "sha256_texto": "7ec63a0e565095a498ec03249d4a2fb3b3b03c41745ee30cf9cb5311e29b0613",
+   "contencao": 0.0051,
+   "embutido": 0.0152,
+   "mais_parecido": "resol175consolid_Anexo10.pdf",
+   "trechos": 531,
+   "descartados": {
+    "quase_copia": 3,
+    "nao_medivel": 2
+   },
+   "grupo": "resol080consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol081consolid.pdf",
+   "tipo": "norma",
+   "sha256": "407f9f96a9e4463a6d4d64afd17f4e7dcc09a9a032cf15fd9957da6518981384",
+   "sha256_texto": "c4b2d8a90d3b0de0c71fcb74fa0165a3f2ff277f237444c277491f55521e5cc8",
+   "contencao": 0.0077,
+   "embutido": 0.006,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 224,
+   "descartados": {
+    "quase_copia": 2,
+    "nao_medivel": 1
+   },
+   "grupo": "resol081consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol086consolid.pdf",
+   "tipo": "norma",
+   "sha256": "3932a3bf381dafe5e454860a75be0805b46ae2f3553d56a6f4c48c48c4b36abe",
+   "sha256_texto": "0f7ad5c1b8ad7fd4a3ed3f920adc5e1c8db2a11b2b3be4e84ce8fcc31e5099cb",
+   "contencao": 0.006,
+   "embutido": 0.0016,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 70,
+   "descartados": {
+    "nao_medivel": 1
+   },
+   "grupo": "resol086consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol088consolid.pdf",
+   "tipo": "norma",
+   "sha256": "96144bcacdb02ec95a70ac0909abd5e91adcd0cbe447c338548f0795c71fa41c",
+   "sha256_texto": "06a1254437aa005a01c7eea3ee9b35247be76af702b0fd98310fcf5f94971bbc",
+   "contencao": 0.011,
+   "embutido": 0.007,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 154,
+   "descartados": {
+    "quase_copia": 5,
+    "nao_medivel": 1
+   },
+   "grupo": "resol088consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol135consolid.pdf",
+   "tipo": "norma",
+   "sha256": "217032ed8127da67ef3ff7891b15d3ebd244d5a81d735802a8bd88e030623a4c",
+   "sha256_texto": "3c85ca4c5d4bd1f2f72b1dc35963b26db9ddb470dc6cdc0af1d223b2b32014bd",
+   "contencao": 0.0047,
+   "embutido": 0.006,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 365,
+   "descartados": {
+    "nao_medivel": 6,
+    "quase_copia": 4
+   },
+   "grupo": "resol135consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol160consolid.pdf",
+   "tipo": "norma",
+   "sha256": "8811ac86329e53d6f53c77554cfe072acd9141319b732c5ba410aed30182fb39",
+   "sha256_texto": "d97d8ab242d8e8e943febeaaf1a9e9005f163e520d483bcd948a817bfeb0a65c",
+   "contencao": 0.0108,
+   "embutido": 0.0152,
+   "mais_parecido": "resol175consolid_Anexo10.pdf",
+   "trechos": 387,
+   "descartados": {
+    "quase_copia": 2
+   },
+   "grupo": "resol160consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol161consolid.pdf",
+   "tipo": "norma",
+   "sha256": "e5b7418bb7551a5640fa64371f973f0b1555d18195bc527e56526757ca367aa6",
+   "sha256_texto": "dcfbc01210e26c3b080b25b0185fbf106af844eea20f63ab28e7ec33f8b5885d",
+   "contencao": 0.0273,
+   "embutido": 0.006,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 44,
+   "descartados": {
+    "quase_copia": 1
+   },
+   "grupo": "resol161consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol193consolid.pdf",
+   "tipo": "norma",
+   "sha256": "d561d6cad76a08caa46c0e01a72de7cbd6aa089a2e5eead77bab85959412eb58",
+   "sha256_texto": "66612cd746eef971fac4a644415673145a7ec2fdc8f415191cd1b09750ed2c4d",
+   "contencao": 0.0136,
+   "embutido": 0.001,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 16,
+   "descartados": {},
+   "grupo": "resol193consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol210consolid.pdf",
+   "tipo": "norma",
+   "sha256": "5d720c041ebefbfd4a969fcd8e41209be84185ad445023ad09cb3ccf6c33bb08",
+   "sha256_texto": "be1b8794e82923445efed60e4ab373b1524029fd9fb4ef0bf8c4e1e9f8a4b129",
+   "contencao": 0.0226,
+   "embutido": 0.0044,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 46,
+   "descartados": {
+    "quase_copia": 1
+   },
+   "grupo": "resol210consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol215consolid.pdf",
+   "tipo": "norma",
+   "sha256": "ec099cdcf998205376bc64a945a5f4ee88f41fe170f716f84c9f2f558499f26d",
+   "sha256_texto": "4b4b613e94d63745d930ffa340abedb628c2cc3af8521720448a29095260d90a",
+   "contencao": 0.0012,
+   "embutido": 0.0018,
+   "mais_parecido": "resol175consolid_Anexo06.pdf",
+   "trechos": 184,
+   "descartados": {
+    "nao_medivel": 1
+   },
+   "grupo": "resol215consolid.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "resol232consolid.pdf",
+   "tipo": "norma",
+   "sha256": "e9f15d81e3081f29e4bb8c30105595d0c81181ca6df7b3d6dad98a4d0585639a",
+   "sha256_texto": "ef78a79535c3406c8bad48b6f87b50ed6eaeee05360cccc6613b0ad9bf499edd",
+   "contencao": 0.0033,
+   "embutido": 0.001,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 122,
+   "descartados": {
+    "nao_medivel": 3
+   },
+   "grupo": "resol232consolid.pdf",
+   "split": "validacao"
+  },
+  {
+   "arquivo": "regulamento_audax_fnet1413917.pdf",
+   "tipo": "regulamento",
+   "sha256": "9355a849291de13f6aff8ba18a36d6d3701e858fa2873d24176493697ace7176",
+   "sha256_texto": "4ddfcfb41094d46f68f7965a01c026afe887c9ab045be8f1c2b85474e5f20191",
+   "contencao": 0.1984,
+   "embutido": 0.1772,
+   "mais_parecido": "regulamento_fidc_vqs_2025-12.pdf",
+   "trechos": 144,
+   "descartados": {
+    "quase_copia": 19
+   },
+   "grupo": "regulamento_audax_fnet1413917.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_proventus_fnet1413816.pdf",
+   "tipo": "regulamento",
+   "sha256": "d9b6baabe49c6226367eb9eaad82ef2a3760073c3a60fd525bdd5d66c918a53a",
+   "sha256_texto": "b8f7edd36b481ebb79ac9c14a2d71115b532e4b4ecab88f38223cb456b5ccd02",
+   "contencao": 0.0499,
+   "embutido": 0.072,
+   "mais_parecido": "regulamento_fidc_vqs_2025-12.pdf",
+   "trechos": 388,
+   "descartados": {
+    "quase_copia": 6
+   },
+   "grupo": "regulamento_proventus_fnet1413816.pdf",
+   "split": "validacao"
+  },
+  {
+   "arquivo": "regulamento_regia_desenvolve_sp_fnet1413813.pdf",
+   "tipo": "regulamento",
+   "sha256": "f113a2eecc50eb679b6f4ddbcd623319676f453289936ec9f5f4ae24e9334895",
+   "sha256_texto": "736789117e7b69f23b572c828feb85cafa1a4c60ff1d054cd291003356846445",
+   "contencao": 0.038,
+   "embutido": 0.0296,
+   "mais_parecido": "regulamento_fidc_special_situations_2025-11.pdf",
+   "trechos": 230,
+   "descartados": {
+    "quase_copia": 2
+   },
+   "grupo": "regulamento_regia_desenvolve_sp_fnet1413813.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_itau_multiempresas_ii_fnet1413664.pdf",
+   "tipo": "regulamento",
+   "sha256": "b5952fbff8543b57856ac2bbd74a2afd588526b192e051ada110ec07b00401a3",
+   "sha256_texto": "0cc717c785ab5f28e2bc32a9c18c551b13a2cfffebd419513e33b6309705ebe7",
+   "contencao": 0.0596,
+   "embutido": 0.0642,
+   "mais_parecido": "resol175consolid_Anexo02.pdf",
+   "trechos": 232,
+   "descartados": {
+    "quase_copia": 8
+   },
+   "grupo": "regulamento_itau_multiempresas_ii_fnet1413664.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_daycoval_d479_fnet1413278.pdf",
+   "tipo": "regulamento",
+   "sha256": "1d51ebd4943a8ca3697596e909564be267ffa6d4d48cc12f910985ca5e8fc8d9",
+   "sha256_texto": "376cefd1f7e8a002e60ab1d9bbbd0eaf677ba5dfa9a78a00c45239ac7e3dca96",
+   "contencao": 0.0254,
+   "embutido": 0.0264,
+   "mais_parecido": "resol175consolid_Anexo02.pdf",
+   "trechos": 260,
+   "descartados": {
+    "quase_copia": 1
+   },
+   "grupo": "regulamento_daycoval_d479_fnet1413278.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_truck_plus_fnet1413273.pdf",
+   "tipo": "regulamento",
+   "sha256": "e05b45d2bc7e1890ebe268c3815d5e9eb0bb6d1321657e25a2561fa89be4e8c3",
+   "sha256_texto": "e68fa5272b0ddc527dbaac5d3c0fc9002ec399e908a4ae3ce9343054bfffcfba",
+   "contencao": 0.1365,
+   "embutido": 0.108,
+   "mais_parecido": "regulamento_fidc_vqs_2025-12.pdf",
+   "trechos": 178,
+   "descartados": {
+    "quase_copia": 8
+   },
+   "grupo": "regulamento_truck_plus_fnet1413273.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_makevet_fnet1413245.pdf",
+   "tipo": "regulamento",
+   "sha256": "eb56cd5810d31b540adc0f5c5b5b6678932c10982ecd1319046ebc8457684c43",
+   "sha256_texto": "a31d18cf49eabe89348a1639aa358a277d3e33631695e4ec0d0c554acabafa15",
+   "contencao": 0.1605,
+   "embutido": 0.1339,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 212,
+   "descartados": {
+    "quase_copia": 24
+   },
+   "grupo": "regulamento_makevet_fnet1413245.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_prass_fnet1413094.pdf",
+   "tipo": "regulamento",
+   "sha256": "b1f08f1e2ae809fd3934760a2fb4f0e071551108f90d9f4ac0cbacde87d1b5aa",
+   "sha256_texto": "226d23c184286f0f47748acff3f2210e6487aff77ffe67603401efe7e43c700c",
+   "contencao": 0.3735,
+   "embutido": 0.2925,
+   "mais_parecido": "regulamento_fidc_special_situations_2025-11.pdf",
+   "trechos": 106,
+   "descartados": {
+    "quase_copia": 66,
+    "nao_medivel": 5
+   },
+   "grupo": "regulamento_prass_fnet1413094.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_terra_grandis_fnet1413450.pdf",
+   "tipo": "regulamento",
+   "sha256": "7148de998e6f424654bfda6f091a4c1e80287948f4b403fe46e82f96107b3df2",
+   "sha256_texto": "d47a4fc284d9d9c457555ec71a5a4ac0b25dd210bbb55ea33586401d7a30240d",
+   "contencao": 0.0905,
+   "embutido": 0.0478,
+   "mais_parecido": "resol175consolid_ParteGeral.pdf",
+   "trechos": 145,
+   "descartados": {
+    "quase_copia": 7
+   },
+   "grupo": "regulamento_terra_grandis_fnet1413450.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_sipal_raiz_fnet1412347.pdf",
+   "tipo": "regulamento",
+   "sha256": "a6417a30b11abe9093a1312924dcd69358e8438ae7be50b7f8e69b1e4c4dfda3",
+   "sha256_texto": "50f73de90b5e6f7681747fd3b7cd441ecb9f1281c02ff99d32c4b4827cf14b51",
+   "contencao": 0.0549,
+   "embutido": 0.042,
+   "mais_parecido": "regulamento_fidc_special_situations_2025-11.pdf",
+   "trechos": 238,
+   "descartados": {
+    "quase_copia": 3
+   },
+   "grupo": "regulamento_sipal_raiz_fnet1412347.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_agro_core_fnet1411005.pdf",
+   "tipo": "regulamento",
+   "sha256": "474c149d98197db34119618ed7d75e12c59e75ff0d44818d1fc627ffa6c659f6",
+   "sha256_texto": "11a8f36cbaf8d843065b1aeeb0ecd7051d2bec55622c2dddd9fb5622af2253cc",
+   "contencao": 0.08,
+   "embutido": 0.0655,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "trechos": 173,
+   "descartados": {
+    "quase_copia": 8
+   },
+   "grupo": "regulamento_agro_core_fnet1411005.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_conceito_insumos_fnet1410739.pdf",
+   "tipo": "regulamento",
+   "sha256": "be0ae6aa9838b980d51a930e4eba09c11d65c1b901fa4b6d9a356e3d7bc53f5e",
+   "sha256_texto": "845f389742101d3f9e97386b3bb9135b56cd23ca0e4e04fc451118d50906c069",
+   "contencao": 0.0388,
+   "embutido": 0.0697,
+   "mais_parecido": "resol175consolid_Anexo06.pdf",
+   "trechos": 446,
+   "descartados": {
+    "quase_copia": 1
+   },
+   "grupo": "regulamento_conceito_insumos_fnet1410739.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_bayer_cropcredit_i_fnet1409773.pdf",
+   "tipo": "regulamento",
+   "sha256": "a1e912af1b1fe086abb2d0f2d0f066a50d87b1ba39bccb5c662ea40ce6654271",
+   "sha256_texto": "fe1cc6dec565949bb2d2e2e6bc414046a9e4af7b5932757f5b934fe72d5b54a9",
+   "contencao": 0.0565,
+   "embutido": 0.0413,
+   "mais_parecido": "regulamento_fidc_special_situations_2025-11.pdf",
+   "trechos": 246,
+   "descartados": {
+    "quase_copia": 2
+   },
+   "grupo": "regulamento_bayer_cropcredit_i_fnet1409773.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_onda_invest_fnet1408200.pdf",
+   "tipo": "regulamento",
+   "sha256": "c16714b36527e06ebdab9fc069f5fc0e15aa5b3f5e84b777ea15c6557e9a4e0d",
+   "sha256_texto": "b4bd22258f93ff2e5abb8086bef8c3dda11f6558acad8d03f3805eb0e91b94f5",
+   "contencao": 0.0886,
+   "embutido": 0.1014,
+   "mais_parecido": "resol175consolid_Anexo06.pdf",
+   "trechos": 169,
+   "descartados": {
+    "quase_copia": 6,
+    "nao_medivel": 1
+   },
+   "grupo": "regulamento_onda_invest_fnet1408200.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_spgm_fnet1413946.pdf",
+   "tipo": "regulamento",
+   "sha256": "118c590a3fd35c6d8fdb205a5f2b6986c5bb6620a6d1edd3d9614078527c47ce",
+   "sha256_texto": "633f77b02c872bfa4ca11bf2dca52c1d57adf30caf5b935c58ca353086a69809",
+   "contencao": 0.1207,
+   "embutido": 0.173,
+   "mais_parecido": "resol175consolid_Anexo03.pdf",
+   "trechos": 122,
+   "descartados": {
+    "quase_copia": 5
+   },
+   "grupo": "regulamento_spgm_fnet1413946.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_more_iws_fnet1413677.pdf",
+   "tipo": "regulamento",
+   "sha256": "48a895bd8746883e35ea999b74cd1573a273ab191f454057fabc34890f63f742",
+   "sha256_texto": "6ab5cb5a2d9977dd166783ae276d509134c92a353180454857b06e1bcbb3193f",
+   "contencao": 0.1147,
+   "embutido": 0.1533,
+   "mais_parecido": "resol175consolid_Anexo03.pdf",
+   "trechos": 90,
+   "descartados": {
+    "quase_copia": 5
+   },
+   "grupo": "regulamento_canuma_multiestrategia_fnet1411204.pdf",
+   "split": "validacao"
+  },
+  {
+   "arquivo": "regulamento_zagros_multiestrategia_fnet1413130.pdf",
+   "tipo": "regulamento",
+   "sha256": "9eaf3554ec16c5ae059eaaed331f011cf5c5be09ebd9a320307ecc4c6fefe76a",
+   "sha256_texto": "e4fe4e0cc793b68f6b6455539ac370ad5e12f488581ad8be94fb31b6915956ca",
+   "contencao": 0.1937,
+   "embutido": 0.1754,
+   "mais_parecido": "resol175consolid_Anexo03.pdf",
+   "trechos": 114,
+   "descartados": {
+    "quase_copia": 12
+   },
+   "grupo": "regulamento_zagros_multiestrategia_fnet1413130.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_vinci_hedge_fnet1412579.pdf",
+   "tipo": "regulamento",
+   "sha256": "63b4dac73a56e776880cbed868355c010f7b630a48f15bf216770247d83d9b0e",
+   "sha256_texto": "c8e9b24fac800d75739856cd86f11fa30a9daf315768d240e8f6b474abf44966",
+   "contencao": 0.1048,
+   "embutido": 0.1967,
+   "mais_parecido": "resol175consolid_Anexo03.pdf",
+   "trechos": 135,
+   "descartados": {
+    "quase_copia": 2
+   },
+   "grupo": "regulamento_vinci_hedge_fnet1412579.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_bpg_logistica_i_fnet1411885.pdf",
+   "tipo": "regulamento",
+   "sha256": "e9f420dcae22f620cc2a3478d44804a85e33cf37a4ede1efe6bc660c081ef00e",
+   "sha256_texto": "86f5ee3b86eaa225378e533f5071873663cafb2195b2d72d63693d671f0e0f6c",
+   "contencao": 0.0482,
+   "embutido": 0.0459,
+   "mais_parecido": "resol175consolid_Anexo03.pdf",
+   "trechos": 73,
+   "descartados": {
+    "quase_copia": 2
+   },
+   "grupo": "regulamento_bpg_logistica_i_fnet1411885.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_canuma_multiestrategia_fnet1411204.pdf",
+   "tipo": "regulamento",
+   "sha256": "c1105f1afa7060ff2851edcda2fce5d71a52cca880eb8d2f87d5bb3a862ed010",
+   "sha256_texto": "c5b064e9b80557f2a4a025965f2837055e096f00e8f7732f819eebfbce9e01ed",
+   "contencao": 0.1139,
+   "embutido": 0.2148,
+   "mais_parecido": "resol175consolid_Anexo03.pdf",
+   "trechos": 132,
+   "descartados": {
+    "quase_copia": 6
+   },
+   "grupo": "regulamento_canuma_multiestrategia_fnet1411204.pdf",
+   "split": "validacao"
+  },
+  {
+   "arquivo": "regulamento_riza_malls_master_fnet1411123.pdf",
+   "tipo": "regulamento",
+   "sha256": "bcb5b3c9bfcafe15cff0c60dadf158ffbdc9067d21103169bfe2037e057dce99",
+   "sha256_texto": "148b2b145aad5be538fe76580b51353f7ac5e6f0ec9949e3f6ec76205c9cad70",
+   "contencao": 0.1216,
+   "embutido": 0.1918,
+   "mais_parecido": "resol175consolid_Anexo03.pdf",
+   "trechos": 125,
+   "descartados": {
+    "quase_copia": 6,
+    "repetido": 1
+   },
+   "grupo": "regulamento_riza_malls_master_fnet1411123.pdf",
+   "split": "treino"
+  },
+  {
+   "arquivo": "regulamento_v2_renda_imobiliaria_fnet1409428.pdf",
+   "tipo": "regulamento",
+   "sha256": "bded4cdf7b4e528e270e15b942ae4b7c1ef8a4da808def073517de2aa1acb47b",
+   "sha256_texto": "33f1fe045f649f07ef743763ed3ca3cc1050709987db23b3593cc1024abacc74",
+   "contencao": 0.1367,
+   "embutido": 0.1779,
+   "mais_parecido": "resol175consolid_Anexo03.pdf",
+   "trechos": 84,
+   "descartados": {
+    "quase_copia": 5
+   },
+   "grupo": "regulamento_canuma_multiestrategia_fnet1411204.pdf",
+   "split": "validacao"
+  }
+ ],
+ "recusados": [
+  {
+   "arquivo": "regulamento_next_core_fnet1413166.pdf",
+   "tipo": "regulamento",
+   "sha256": "92a30658b865ec2e4554ff4a1e10768678abf950adfb812aa4483d6849255c41",
+   "sha256_texto": "7bd0a0cd8ec6a8ec34174706768ca3a7ee091ccbceb5eaa2f6b3b208d87ad728",
+   "contencao": 0.2329,
+   "embutido": 0.7946,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "motivos": [
+    "embute_documento"
+   ]
+  },
+  {
+   "arquivo": "regulamento_golgota_fnet1413163.pdf",
+   "tipo": "regulamento",
+   "sha256": "5b114d22ec0397c30ca69a54e759cc3a823975f51c81d46ebd9372befaa15290",
+   "sha256_texto": "c4f8acc01779085ff2fce73879ed27d69ccc69346a035bc9df309dce8ad6dea3",
+   "contencao": 0.1993,
+   "embutido": 0.7798,
+   "mais_parecido": "regulamento_fidc_croma_2025-09.pdf",
+   "motivos": [
+    "embute_documento"
+   ]
+  }
+ ]
+}
