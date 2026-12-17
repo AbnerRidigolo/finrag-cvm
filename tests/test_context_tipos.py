@@ -71,13 +71,40 @@ def test_persona_scope_e_descarte_no_schema():
 
 def test_settings_da_fase_4():
     s = Settings.model_construct()
-    assert s.finrag_env == "development" and s.finrag_api_keys == {}
+    assert s.finrag_env == "development" and s.finrag_api_keys_file == ""
     assert s.clientes_path == "data/sample/clientes_sinteticos.json"
     assert (s.collection_companhias, s.collection_fundos_docs) == (
         "cvm_releases",
         "cvm_fundos_docs",
     )
     assert (s.sql_timeout_s, s.sql_max_linhas_contexto) == (10, 20)
+
+
+def test_chaves_nao_ficam_na_configuracao():
+    """AUT-01, ADR 0012: só o caminho do arquivo; o mapa de chaves saiu do Settings."""
+    assert "finrag_api_keys" not in Settings.model_fields
+
+
+def test_arquivo_de_chaves_vem_do_ambiente(monkeypatch):
+    monkeypatch.setenv("FINRAG_API_KEYS_FILE", "config/api_keys.json")
+    assert Settings().finrag_api_keys_file == "config/api_keys.json"
+
+
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [("", "development"), ("development", "development"), ("production", "production")],
+)
+def test_finrag_env_aceitos(monkeypatch, valor, esperado):
+    """ADR 0012, regra 4: vazio é development."""
+    monkeypatch.setenv("FINRAG_ENV", valor)
+    assert Settings().finrag_env == esperado
+
+
+@pytest.mark.parametrize("valor", ["prod", "PRODUCTION", "staging"])
+def test_finrag_env_desconhecido_impede_a_partida(monkeypatch, valor):
+    monkeypatch.setenv("FINRAG_ENV", valor)
+    with pytest.raises(ValidationError):
+        Settings()
 
 
 def test_colecao_de_releases_e_a_mesma_que_a_dag_indexa():

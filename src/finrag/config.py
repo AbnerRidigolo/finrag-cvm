@@ -4,16 +4,17 @@ import os
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Ambiente e chaves da API (AUT-01). Em production, as chaves de demo são recusadas.
-    # finrag_api_keys: {"<sha256 da chave em hexadecimal>": {"persona": "analista", "id": "..."}}.
+    # Ambiente e arquivo de chaves (AUT-01, ADR 0012). O arquivo é o mesmo do servidor MCP, e
+    # production o exige e recusa as chaves de demo. Formato: config/api_keys.example.json.
     finrag_env: Literal["development", "production"] = "development"
-    finrag_api_keys: dict[str, dict[str, str]] = {}
+    finrag_api_keys_file: str = ""
 
     llm_provider: Literal["openai", "anthropic", "extractive"] = "extractive"
     llm_model: str = "gpt-4o-mini"
@@ -68,6 +69,12 @@ class Settings(BaseSettings):
     neo4j_uri: str = "bolt://localhost:7687"
     neo4j_user: str = "neo4j"
     neo4j_password: str = "troque-esta-senha"
+
+    @field_validator("finrag_env", mode="before")
+    @classmethod
+    def _env_vazio_e_development(cls, valor: object) -> object:
+        """Vazio é `development`; qualquer outro valor desconhecido impede a partida."""
+        return "development" if valor == "" else valor
 
 
 @lru_cache
