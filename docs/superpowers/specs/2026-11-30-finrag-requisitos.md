@@ -44,7 +44,7 @@ Este documento transforma o design em **requisitos verificáveis**. Cada requisi
 
 | ID | Requisito | Verif. | Design | Fase |
 |---|---|---|---|---|
-| AUT-01 | Toda requisição a `/ask` e às rotas de ação deve exigir `Authorization: Bearer <chave>`. A chave define a persona (`analista`, `assessor` ou `mcp`) e os escopos. No modo offline há chaves de demo fixas, recusadas quando `FINRAG_ENV=production`. | U | 6.2 | 4 |
+| AUT-01 | Toda requisição a `/ask` e às rotas de ação deve exigir `Authorization: Bearer <chave>`. As chaves ficam num arquivo JSON apontado por `FINRAG_API_KEYS_FILE`, no formato `{"chaves": [{"nome", "sha256", "persona"}]}`, lido pela API e pelo servidor MCP (exemplo em `config/api_keys.example.json`, ADR 0012). A chave define a persona (`analista`, `assessor` ou `mcp`), e os escopos saem da persona por uma tabela fixa no código, nunca do arquivo. No modo offline há chaves de demo fixas, recusadas quando `FINRAG_ENV=production`. | U | 6.2 | 4 |
 | AUT-02 | O acesso a fontes e ações deve seguir a tabela de acesso da seção 6.2 do design, aplicada no código antes de qualquer chamada ao LLM. | U | 6.2 | 4 |
 | AUT-03 | Quando a persona é `assessor`, a requisição deve trazer um `client_id` existente. Sem ele, ou com um id inexistente, a resposta deve ser 422. | U | 6.2 | 4 |
 | AUT-04 | Se o roteador escolher uma rota proibida para a persona, a rota deve ser descartada e registrada no trace. Se não sobrar rota, a resposta deve dizer que a pergunta está fora do escopo da persona. | U | 6.2 | 4 |
