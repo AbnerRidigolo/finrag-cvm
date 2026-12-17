@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Este plano é a onda 3: a seção "Faixas" diz quem faz cada tarefa e quais arquivos pode tocar.
 
-**Status:** D1, D2 e D3 aprovadas pelo Abner em 2026-12-16. D4 a D11 seguem com o padrão escolhido e aguardam o aval explícito dele. As decisões estão na seção "Decisões", no fim. Nenhuma faixa começa antes do merge da onda 2 na `main`.
+**Status:** plano e decisões D1 a D11 aprovados pelo Abner em 2026-12-16. As decisões estão na seção "Decisões", no fim. Nenhuma faixa começa antes do merge da onda 2 na `main`.
 
 **Goal:** Fazer o `/ask` responder em nome de uma persona autenticada, juntando em paralelo normas, fundos, demonstrações financeiras, séries macro e perfil do cliente, com toda linha de dado citável e com acesso aplicado no código.
 
@@ -37,7 +37,7 @@
 
 ## Faixas
 
-Branch do integrador: `fase-4-contexto`, criado a partir da `main` depois do merge da onda 2. As três faixas saem do commit da Task 0 e rodam ao mesmo tempo.
+Branch do integrador: `fase-4-contexto`. A Task 0 começou antes do merge da onda 2, a partir de um commit que já a contém. Depois do merge, o integrador traz a `main` para este branch, e só então as três faixas saem dele e rodam ao mesmo tempo.
 
 | Ordem | Quem | Tarefas |
 | :-- | :-- | :-- |
@@ -546,7 +546,7 @@ def test_limit_imposto(entrada, fim):
 - **D2. O `/ask` passa a exigir chave.** (Aprovada em 2026-12-16.) É o que o AUT-01 pede, mas quebra qualquer chamada atual sem `Authorization`. As chaves `demo-*` valem sempre que `FINRAG_ENV` não é `production`, inclusive com LLM pago, porque a porta do compose só escuta em `127.0.0.1`. O risco é publicar sem definir `FINRAG_ENV`; a Fase 12 precisa fixar essa variável no Terraform.
 - **D3. Regulamentos de fundos continuam na coleção de normas.** (Aprovada em 2026-12-16.) Os 16 documentos atuais misturam resoluções e 3 regulamentos. Mover os regulamentos para `fundos_docs` mudaria a recuperação e quebraria a comparação com a v0.3. **Recomendo** deixar como está: `fundos_docs` nasce vazia, para documentos novos, e ninguém perde acesso, porque todas as personas leem as duas. A consequência é que a rota `fundos` precisa buscar nas duas coleções quando o grafo não atende (Task 9), ou perderia os regulamentos que a v0.3 encontra.
 
-**Decisões técnicas, com padrão já escolhido e aval do Abner pendente**
+**Decisões técnicas, aprovadas pelo Abner em 2026-12-16 com o padrão escolhido**
 
 - **D4. Cada rota de SQL vê o próprio domínio e o macro.** Dá para comparar margem com Selic ou fundo com CDI. Não dá para juntar companhias e fundos numa consulta só.
 - **D5. A rota `financeiro` também busca nos releases.** Atende a "como evoluiu a margem e o que a gestão disse". O custo é mandar até 5 trechos mesmo quando a pergunta é só numérica. A rota `fundos` tem o mesmo custo quando o grafo não atende; quando atende, o RAG não roda.
