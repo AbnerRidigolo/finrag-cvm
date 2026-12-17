@@ -51,6 +51,20 @@ def parse_float(value: str) -> float | None:
         return None
 
 
+def gestor_pj(row: dict[str, str]) -> tuple[str, str]:
+    """Documento e nome do gestor só quando ele é pessoa jurídica (NFR-08).
+
+    Gestor pessoa física tem CPF e nome de pessoa, que não vão para o grafo. Vale a coluna
+    PF_PJ_GESTOR quando o arquivo a traz; sem ela, só um documento de 14 dígitos (CNPJ) passa.
+    """
+    if (row.get("PF_PJ_GESTOR") or "").strip().upper() == "PF":
+        return "", ""
+    doc = only_digits(row[COLUMNS["gestor_doc"]])
+    if len(doc) != 14:
+        return "", ""
+    return doc, row[COLUMNS["gestor_nome"]].strip()
+
+
 def read_cadastro(path: str | Path, only_active: bool = True) -> list[FundoRecord]:
     with open(path, encoding="latin-1", newline="") as f:
         reader = csv.DictReader(f, delimiter=";")
@@ -70,6 +84,7 @@ def read_cadastro(path: str | Path, only_active: bool = True) -> list[FundoRecor
             cnpj = only_digits(row[COLUMNS["cnpj"]])
             if not cnpj:
                 continue
+            gestor_doc, gestor_nome = gestor_pj(row)
             records.append(
                 FundoRecord(
                     cnpj=cnpj,
@@ -78,8 +93,8 @@ def read_cadastro(path: str | Path, only_active: bool = True) -> list[FundoRecor
                     classe=row[COLUMNS["classe"]].strip(),
                     admin_cnpj=only_digits(row[COLUMNS["admin_cnpj"]]),
                     admin_nome=row[COLUMNS["admin_nome"]].strip(),
-                    gestor_doc=only_digits(row[COLUMNS["gestor_doc"]]),
-                    gestor_nome=row[COLUMNS["gestor_nome"]].strip(),
+                    gestor_doc=gestor_doc,
+                    gestor_nome=gestor_nome,
                     patrimonio=parse_float(row[COLUMNS["patrimonio"]]),
                 )
             )

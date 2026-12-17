@@ -1,0 +1,14 @@
+indicador,plano,natureza,demonstracao,cd_conta,ds_conta_regex
+receita,geral,fluxo,DRE,3.01,
+custo,geral,fluxo,DRE,3.02,
+ebit,geral,fluxo,DRE,3.05,
+lucro_liquido,geral,fluxo,DRE,3.11,
+depreciacao_amortizacao,geral,fluxo,DFC_MI,6.01.01.*,deprecia|amortiza
+pl,geral,saldo,BPP,2.03,
+divida_bruta,geral,saldo,BPP,2.01.04,
+divida_bruta,geral,saldo,BPP,2.02.01,
+caixa,geral,saldo,BPA,1.01.01,
+caixa,geral,saldo,BPA,1.01.02,
+receita,financeiro,fluxo,DRE,3.01,
+lucro_liquido,financeiro,fluxo,DRE,3.09,
+pl,financeiro,saldo,BPP,2.03,

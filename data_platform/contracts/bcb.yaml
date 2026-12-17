@@ -1,0 +1,22 @@
+# Prata das séries do Banco Central (DAT-01). Fonte conferida em 2026-12-15:
+#   https://api.bcb.gov.br/dados/serie/bcdata.sgs.<codigo>/dados?formato=json&dataInicial=dd/MM/aaaa&dataFinal=dd/MM/aaaa
+# Resposta: [{"data": "dd/MM/aaaa", "valor": "<decimal com ponto>"}].
+# Séries diárias exigem dataInicial e aceitam janela de no máximo 10 anos; a ingestão quebra
+# o período em janelas. Uma janela sem dados devolve 404 com "Value(s) not found": é vazio, não erro.
+# Os códigos e unidades ficam em data_platform/config/sgs_series.yaml.
+fonte: bcb
+versao: 1
+tabelas:
+  sgs:
+    caminho: bcb/sgs/data.parquet
+    particao: null
+    chave: [codigo, data]
+    colunas:
+      - {nome: codigo, tipo: int32, nulo: false, origem: null, regra: "código SGS de sgs_series.yaml"}
+      - {nome: serie, tipo: string, nulo: false, origem: null, regra: "nome curto de sgs_series.yaml (selic, cdi, ...)"}
+      - {nome: data, tipo: date32, nulo: false, origem: data, regra: "dd/MM/aaaa"}
+      - {nome: valor, tipo: "decimal(20,8)", nulo: false, origem: valor}
+      - {nome: unidade, tipo: string, nulo: false, origem: null, regra: "de sgs_series.yaml"}
+      - {nome: periodicidade, tipo: string, nulo: false, origem: null, regra: "diaria ou mensal, de sgs_series.yaml"}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}

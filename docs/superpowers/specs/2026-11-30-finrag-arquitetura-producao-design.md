@@ -126,7 +126,7 @@ Cada bloco abaixo traz: o que faz, decisões já tomadas, a métrica que o mede 
 **Recorte** para caber em máquina local e em custo: as companhias de um universo fixo (proposta: as 30 maiores do Ibovespa por peso numa data de referência, lista versionada no repositório), de 2019 em diante. Fundos: todos os do cadastro, com informe diário dos últimos 24 meses.
 
 **Camadas:**
-- **Bronze:** arquivos brutos como baixados (zip e CSV), particionados por fonte e data de referência, imutáveis, em MinIO (o S3 local).
+- **Bronze:** arquivos brutos como baixados (zip e CSV), particionados por fonte e data de referência, imutáveis, no S3 local (SeaweedFS). O design previa o MinIO, mas a edição comunitária foi arquivada e as imagens saíram do Docker Hub em 2026; ver [ADR 0005](../../adr/0005-s3-local-seaweedfs.md).
 - **Prata:** Parquet tipado, deduplicado e normalizado: encoding, separador decimal, CNPJ sem máscara, versões de demonstração (a CVM republica, e vale a última versão por período).
 - **Ouro:** modelos dbt sobre DuckDB, pensados para consulta: `fato_demonstracao` (conta, valor, período, companhia), indicadores derivados (receita, EBITDA, lucro líquido, margens, dívida líquida, ROE por trimestre), `dim_companhia`, `dim_fundo_classe`, `fato_cota_diaria`, `fato_macro`. Essas são as **únicas tabelas visíveis para o text-to-SQL**.
 
@@ -359,7 +359,7 @@ docs/superpowers/      specs e planos
 ## 12. Decisões tomadas pelo Claude (para revisão)
 
 1. Ordem das fases e ritmo de referência de 12 semanas (o Abner decidiu: Claude constrói com agentes, escopo completo, sem data fixa).
-2. Caminho "local primeiro" e a lista de ferramentas (Airflow, dbt, DuckDB, MinIO, Redis, Langfuse, LiteLLM como adaptador, Postgres, `rmcp`).
+2. Caminho "local primeiro" e a lista de ferramentas (Airflow, dbt, DuckDB, S3 local com SeaweedFS no lugar do MinIO ([ADR 0005](../../adr/0005-s3-local-seaweedfs.md)), Redis, Langfuse, LiteLLM como adaptador, Postgres, `rmcp`).
 3. Fine-tuning de embeddings como estudo, com o re-ranker como etapa opcional.
 4. Guardrails de entrada antes do cache, diferente da figura.
 5. Universo de 30 companhias do Ibovespa, de 2019 em diante, e 24 meses de informe diário.

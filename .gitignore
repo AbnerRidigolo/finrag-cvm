@@ -28,3 +28,9 @@ __MACOSX/
 .idea/
 .vscode/
 NOTAS-FAIXA.md
+.claude/worktrees/
+data_platform/dbt/target/
+data_platform/dbt/logs/
+data_platform/dbt/dbt_packages/
+data/gold/
+data/s3/

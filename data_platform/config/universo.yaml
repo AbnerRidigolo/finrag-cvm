@@ -1,0 +1,44 @@
+# Universo da ingestão (DAT-02). Gerado por scripts/build_universo.py; não edite à mão.
+# Origem: carteira do dia do IBOV na B3 em 2026-12-15 (ibov_2026-12-15.json),
+# peso somado por emissor, CNPJ conferido no cad_cia_aberta.csv da CVM (situação ATIVO).
+# Emissores pulados por falta de cadastro ativo: nenhum.
+# ipe.desde: PDFs do IPE só a partir desta data (decisão D3 do plano da Fase 2);
+# o índice do IPE na prata cobre desde `desde`.
+data_referencia: 2026-12-15
+desde: 2019-01-01
+inf_diario_meses: 24
+ipe:
+  desde: 2024-01-01
+  categorias: ["Fato Relevante", "Comunicado ao Mercado", "Dados Econômico-Financeiros"]
+  tipos_dados_economicos: ["Press-release"]
+companhias:
+  - {cnpj: "33000167000101", cd_cvm: 9512, nome: "PETRÓLEO BRASILEIRO S.A. - PETROBRAS", tickers: ["PETR3", "PETR4"], peso: 12.456}
+  - {cnpj: "60872504000123", cd_cvm: 19348, nome: "ITAÚ UNIBANCO HOLDING S.A.", tickers: ["ITUB4"], peso: 8.997}
+  - {cnpj: "33592510000154", cd_cvm: 4170, nome: "VALE S.A.", tickers: ["VALE3"], peso: 8.993}
+  - {cnpj: "00001180000126", cd_cvm: 2437, nome: "AXIA ENERGIA S.A.", tickers: ["AXIA3"], peso: 4.763}
+  - {cnpj: "43776517000180", cd_cvm: 14443, nome: "CIA SANEAMENTO BÁSICO ESTADO SÃO PAULO", tickers: ["SBSP3"], peso: 4.298}
+  - {cnpj: "60746948000112", cd_cvm: 906, nome: "BANCO BRADESCO S.A.", tickers: ["BBDC3", "BBDC4"], peso: 3.855}
+  - {cnpj: "07689002000189", cd_cvm: 20087, nome: "EMBRAER S.A.", tickers: ["EMBJ3"], peso: 3.511}
+  - {cnpj: "61532644000115", cd_cvm: 7617, nome: "ITAUSA S.A.", tickers: ["ITSA4"], peso: 3.32}
+  - {cnpj: "09346601000125", cd_cvm: 21610, nome: "B3 S.A. - BRASIL, BOLSA, BALCÃO", tickers: ["B3SA3"], peso: 3.22}
+  - {cnpj: "84429695000111", cd_cvm: 5410, nome: "WEG SA", tickers: ["WEGE3"], peso: 3.043}
+  - {cnpj: "30306294000145", cd_cvm: 22616, nome: "BANCO BTG PACTUAL S/A", tickers: ["BPAC11"], peso: 2.809}
+  - {cnpj: "07526557000100", cd_cvm: 23264, nome: "AMBEV S.A.", tickers: ["ABEV3"], peso: 2.762}
+  - {cnpj: "04423567000121", cd_cvm: 21237, nome: "ENEVA S.A.", tickers: ["ENEV3"], peso: 2.292}
+  - {cnpj: "76483817000120", cd_cvm: 14311, nome: "COMPANHIA PARANAENSE DE ENERGIA COPEL", tickers: ["CPLE3"], peso: 1.95}
+  - {cnpj: "03220438000173", cd_cvm: 20010, nome: "EQUATORIAL S.A.", tickers: ["EQTL3"], peso: 1.904}
+  - {cnpj: "00000000000191", cd_cvm: 1023, nome: "BANCO DO BRASIL S.A.", tickers: ["BBAS3"], peso: 1.883}
+  - {cnpj: "10629105000168", cd_cvm: 22187, nome: "PRIO S.A.", tickers: ["PRIO3"], peso: 1.846}
+  - {cnpj: "34274233000102", cd_cvm: 24295, nome: "VIBRA ENERGIA S/A", tickers: ["VBBR3"], peso: 1.648}
+  - {cnpj: "06047087000139", cd_cvm: 24821, nome: "REDE D'OR SÃO LUIZ S.A.", tickers: ["RDOR3"], peso: 1.615}
+  - {cnpj: "33256439000139", cd_cvm: 18465, nome: "ULTRAPAR PARTICIPAÇÕES SA", tickers: ["UGPA3"], peso: 1.432}
+  - {cnpj: "16404287000155", cd_cvm: 13986, nome: "SUZANO S.A.", tickers: ["SUZB3"], peso: 1.33}
+  - {cnpj: "33611500000119", cd_cvm: 3980, nome: "GERDAU S.A.", tickers: ["GGBR4"], peso: 1.291}
+  - {cnpj: "16670085000155", cd_cvm: 19739, nome: "LOCALIZA RENT A CAR SA", tickers: ["RENT3"], peso: 1.206}
+  - {cnpj: "02558157000162", cd_cvm: 17671, nome: "TELEFÔNICA BRASIL S.A.", tickers: ["VIVT3"], peso: 1.092}
+  - {cnpj: "17281106000103", cd_cvm: 19445, nome: "COMPANHIA DE SANEAMENTO DE MINAS GERAIS", tickers: ["CSMG3"], peso: 1.058}
+  - {cnpj: "17344597000194", cd_cvm: 23159, nome: "BB SEGURIDADE PARTICIPAÇÕES S.A.", tickers: ["BBSE3"], peso: 0.949}
+  - {cnpj: "02387241000160", cd_cvm: 17450, nome: "RUMO S.A.", tickers: ["RAIL3"], peso: 0.934}
+  - {cnpj: "61585865000151", cd_cvm: 5258, nome: "RAIA DROGASIL S.A.", tickers: ["RADL3"], peso: 0.905}
+  - {cnpj: "17155730000164", cd_cvm: 2453, nome: "CIA ENERG MINAS GERAIS - CEMIG", tickers: ["CMIG4"], peso: 0.887}
+  - {cnpj: "00864214000106", cd_cvm: 15253, nome: "ENERGISA SA", tickers: ["ENGI11"], peso: 0.777}

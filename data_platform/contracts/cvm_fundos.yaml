@@ -1,0 +1,133 @@
+# Prata dos fundos: informe diário, registro de fundos e classes (Resolução 175) e cad_fi
+# (DAT-01, DAT-05, DAT-11). Fontes conferidas em 2026-12-15:
+#   https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/inf_diario_fi_<AAAAMM>.zip  (2024-07 a 2026-12, UTF-8)
+#   https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip            (3 CSVs, latin-1)
+#   https://dados.cvm.gov.br/dados/FI/CAD/DADOS/cad_fi.csv                           (latin-1)
+# O informe diário já vem no layout da Resolução 175 em toda a janela de 24 meses
+# (TP_FUNDO_CLASSE, CNPJ_FUNDO_CLASSE, ID_SUBCLASSE), conferido em 2024-07 e 2026-12.
+#
+# Dados pessoais (NFR-08): o registro_fundo traz Diretor (nome de pessoa) e CPF_CNPJ_Gestor,
+# que é um CPF quando Tipo_Pessoa_Gestor = PF. O cad_fi traz DIRETOR e CPF_CNPJ_GESTOR do mesmo
+# jeito. Nenhum desses campos entra na prata: o nome do diretor é descartado, e o documento do
+# gestor só entra quando o gestor é pessoa jurídica.
+fonte: cvm_fundos
+versao: 2
+tabelas:
+  inf_diario:
+    caminho: cvm_fundos/inf_diario/ano_mes={ano_mes}/data.parquet
+    particao: ano_mes
+    chave: [cnpj_fundo_classe, id_subclasse, dt_comptc]
+    colunas:
+      - {nome: ano_mes, tipo: int32, nulo: false, origem: null, regra: "AAAAMM do nome do arquivo"}
+      - {nome: tp_fundo_classe, tipo: string, nulo: false, origem: TP_FUNDO_CLASSE}
+      - {nome: cnpj_fundo_classe, tipo: string, nulo: false, origem: CNPJ_FUNDO_CLASSE, regra: digitos14}
+      - {nome: id_subclasse, tipo: string, nulo: false, origem: ID_SUBCLASSE, regra: "string vazia quando não há subclasse (fica na chave, por isso não é nulo)"}
+      - {nome: dt_comptc, tipo: date32, nulo: false, origem: DT_COMPTC}
+      - {nome: vl_total, tipo: "decimal(24,2)", nulo: true, origem: VL_TOTAL}
+      - {nome: vl_quota, tipo: "decimal(30,12)", nulo: true, origem: VL_QUOTA}
+      - {nome: vl_patrim_liq, tipo: "decimal(24,2)", nulo: true, origem: VL_PATRIM_LIQ}
+      - {nome: captc_dia, tipo: "decimal(24,2)", nulo: true, origem: CAPTC_DIA}
+      - {nome: resg_dia, tipo: "decimal(24,2)", nulo: true, origem: RESG_DIA}
+      - {nome: nr_cotst, tipo: int64, nulo: true, origem: NR_COTST}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+
+  registro_fundo:
+    caminho: cvm_fundos/registro_fundo/data.parquet
+    particao: null
+    # Versão 2: fundo cogerido aparece uma vez por gestor na fonte (1.064 ids em 2.212 linhas na
+    # carga de 2026-12-15; em 1.053 só o gestor muda). A chave inclui o gestor. Gestor pessoa
+    # física fica nulo (NFR-08), então dois gestores PF do mesmo fundo colapsam numa linha.
+    chave: [id_registro_fundo, cnpj_gestor]
+    colunas:
+      - {nome: id_registro_fundo, tipo: int64, nulo: false, origem: ID_Registro_Fundo}
+      - {nome: cnpj_fundo, tipo: string, nulo: false, origem: CNPJ_Fundo, regra: digitos14}
+      - {nome: cd_cvm, tipo: int64, nulo: true, origem: Codigo_CVM}
+      - {nome: dt_registro, tipo: date32, nulo: true, origem: Data_Registro}
+      - {nome: dt_constituicao, tipo: date32, nulo: true, origem: Data_Constituicao}
+      - {nome: tipo_fundo, tipo: string, nulo: true, origem: Tipo_Fundo}
+      - {nome: denominacao_social, tipo: string, nulo: false, origem: Denominacao_Social}
+      - {nome: dt_cancelamento, tipo: date32, nulo: true, origem: Data_Cancelamento}
+      - {nome: situacao, tipo: string, nulo: true, origem: Situacao}
+      - {nome: dt_adaptacao_rcvm175, tipo: date32, nulo: true, origem: Data_Adaptacao_RCVM175}
+      - {nome: patrimonio_liquido, tipo: "decimal(24,2)", nulo: true, origem: Patrimonio_Liquido}
+      - {nome: dt_patrimonio_liquido, tipo: date32, nulo: true, origem: Data_Patrimonio_Liquido}
+      - {nome: cnpj_administrador, tipo: string, nulo: true, origem: CNPJ_Administrador, regra: digitos14}
+      - {nome: administrador, tipo: string, nulo: true, origem: Administrador}
+      - {nome: tipo_pessoa_gestor, tipo: string, nulo: true, origem: Tipo_Pessoa_Gestor}
+      - {nome: cnpj_gestor, tipo: string, nulo: true, origem: CPF_CNPJ_Gestor, regra: "digitos14 só quando tipo_pessoa_gestor = PJ; nulo quando PF (NFR-08)"}
+      - {nome: gestor, tipo: string, nulo: true, origem: Gestor, regra: "nulo quando tipo_pessoa_gestor = PF (NFR-08)"}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+
+  registro_classe:
+    caminho: cvm_fundos/registro_classe/data.parquet
+    particao: null
+    chave: [id_registro_classe]
+    colunas:
+      - {nome: id_registro_classe, tipo: int64, nulo: false, origem: ID_Registro_Classe}
+      - {nome: id_registro_fundo, tipo: int64, nulo: false, origem: ID_Registro_Fundo}
+      - {nome: cnpj_classe, tipo: string, nulo: false, origem: CNPJ_Classe, regra: digitos14}
+      - {nome: cd_cvm, tipo: int64, nulo: true, origem: Codigo_CVM}
+      - {nome: dt_registro, tipo: date32, nulo: true, origem: Data_Registro}
+      - {nome: dt_inicio, tipo: date32, nulo: true, origem: Data_Inicio}
+      - {nome: tipo_classe, tipo: string, nulo: true, origem: Tipo_Classe}
+      - {nome: denominacao_social, tipo: string, nulo: false, origem: Denominacao_Social}
+      - {nome: situacao, tipo: string, nulo: true, origem: Situacao}
+      - {nome: classificacao, tipo: string, nulo: true, origem: Classificacao}
+      - {nome: indicador_desempenho, tipo: string, nulo: true, origem: Indicador_Desempenho}
+      - {nome: classificacao_anbima, tipo: string, nulo: true, origem: Classificacao_Anbima}
+      - {nome: forma_condominio, tipo: string, nulo: true, origem: Forma_Condominio}
+      - {nome: exclusivo, tipo: bool, nulo: true, origem: Exclusivo, regra: "S -> true, N -> false"}
+      - {nome: publico_alvo, tipo: string, nulo: true, origem: Publico_Alvo}
+      - {nome: patrimonio_liquido, tipo: "decimal(24,2)", nulo: true, origem: Patrimonio_Liquido}
+      - {nome: dt_patrimonio_liquido, tipo: date32, nulo: true, origem: Data_Patrimonio_Liquido}
+      - {nome: cnpj_auditor, tipo: string, nulo: true, origem: CNPJ_Auditor, regra: digitos14}
+      - {nome: auditor, tipo: string, nulo: true, origem: Auditor}
+      - {nome: cnpj_custodiante, tipo: string, nulo: true, origem: CNPJ_Custodiante, regra: digitos14}
+      - {nome: custodiante, tipo: string, nulo: true, origem: Custodiante}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+
+  registro_subclasse:
+    caminho: cvm_fundos/registro_subclasse/data.parquet
+    particao: null
+    chave: [id_subclasse]
+    colunas:
+      - {nome: id_subclasse, tipo: string, nulo: false, origem: ID_Subclasse}
+      - {nome: id_registro_classe, tipo: int64, nulo: false, origem: ID_Registro_Classe}
+      - {nome: cd_cvm, tipo: int64, nulo: true, origem: Codigo_CVM}
+      - {nome: denominacao_social, tipo: string, nulo: false, origem: Denominacao_Social}
+      - {nome: situacao, tipo: string, nulo: true, origem: Situacao}
+      - {nome: forma_condominio, tipo: string, nulo: true, origem: Forma_Condominio}
+      - {nome: exclusivo, tipo: bool, nulo: true, origem: Exclusivo}
+      - {nome: publico_alvo, tipo: string, nulo: true, origem: Publico_Alvo}
+      - {nome: previdenciario, tipo: bool, nulo: true, origem: Previdenciario}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}
+
+  cad_fi:
+    # cad_fi.csv: o cadastro anterior à Resolução 175, ainda publicado. Usado pelo grafo atual.
+    caminho: cvm_fundos/cad_fi/data.parquet
+    particao: null
+    # Versão 2: o cad_fi repete CNPJ e data de registro em pares FACFIF/FIF; o tipo entra na
+    # chave. Ainda sobram 411 grupos divergentes, que ficam na quarentena (só 21 fundos ativos).
+    chave: [cnpj_fundo, tp_fundo, dt_reg]
+    colunas:
+      - {nome: tp_fundo, tipo: string, nulo: true, origem: TP_FUNDO}
+      - {nome: cnpj_fundo, tipo: string, nulo: false, origem: CNPJ_FUNDO, regra: digitos14}
+      - {nome: denom_social, tipo: string, nulo: false, origem: DENOM_SOCIAL}
+      - {nome: dt_reg, tipo: date32, nulo: true, origem: DT_REG}
+      - {nome: situacao, tipo: string, nulo: true, origem: SIT}
+      - {nome: classe, tipo: string, nulo: true, origem: CLASSE}
+      - {nome: classe_anbima, tipo: string, nulo: true, origem: CLASSE_ANBIMA}
+      - {nome: taxa_adm, tipo: "decimal(12,6)", nulo: true, origem: TAXA_ADM}
+      - {nome: taxa_perfm, tipo: "decimal(12,6)", nulo: true, origem: TAXA_PERFM}
+      - {nome: vl_patrim_liq, tipo: "decimal(24,2)", nulo: true, origem: VL_PATRIM_LIQ}
+      - {nome: cnpj_admin, tipo: string, nulo: true, origem: CNPJ_ADMIN, regra: digitos14}
+      - {nome: admin, tipo: string, nulo: true, origem: ADMIN}
+      - {nome: pf_pj_gestor, tipo: string, nulo: true, origem: PF_PJ_GESTOR}
+      - {nome: cnpj_gestor, tipo: string, nulo: true, origem: CPF_CNPJ_GESTOR, regra: "digitos14 só quando pf_pj_gestor = PJ; nulo quando PF (NFR-08)"}
+      - {nome: gestor, tipo: string, nulo: true, origem: GESTOR, regra: "nulo quando pf_pj_gestor = PF (NFR-08)"}
+      - {nome: _data_ref, tipo: date32, nulo: false, origem: null}
+      - {nome: _bronze_key, tipo: string, nulo: false, origem: null}

@@ -31,7 +31,7 @@ Este documento transforma o design em **requisitos verificáveis**. Cada requisi
 | DAT-01 | O sistema deve ingerir das fontes CVM `cia_aberta-doc-dfp`, `cia_aberta-doc-itr`, `cia_aberta-doc-ipe`, `fi-doc-inf_diario`, `registro_fundo_classe` e `cad_fi`, e das séries SGS do BCB listadas em `data_platform/config/sgs_series.yaml`. | I | 6.1 | 2 |
 | DAT-02 | O recorte deve seguir `data_platform/config/universo.yaml` (30 companhias por CNPJ, data de referência, de 2019 em diante) e 24 meses de informe diário. Mudar o arquivo muda o recorte, sem alterar código. | U | 6.1 | 2 |
 | DAT-03 | Quando uma DAG roda duas vezes para a mesma data de referência, o estado do bronze, da prata e do ouro deve ser idêntico ao de uma única execução. | I | 6.1 | 2 |
-| DAT-04 | O bronze deve guardar os arquivos como baixados, de forma imutável, em `s3://finrag-bronze/<fonte>/<data_ref>/` no MinIO. | I | 6.1 | 2 |
+| DAT-04 | O bronze deve guardar os arquivos como baixados, de forma imutável, em `s3://finrag-bronze/<fonte>/<data_ref>/` no S3 local (SeaweedFS; ver [ADR 0005](../../adr/0005-s3-local-seaweedfs.md)). | I | 6.1 | 2 |
 | DAT-05 | A prata deve ser Parquet tipado. Para demonstrações republicadas, vale só a última versão por companhia e período. CNPJ é guardado sem máscara e valores com ponto decimal. | U | 6.1 | 2 |
 | DAT-06 | O ouro deve expor, via dbt sobre DuckDB, no mínimo `fato_demonstracao`, `fato_indicador_trimestral` (receita, EBITDA, lucro líquido, margem bruta, margem EBITDA, margem líquida, dívida líquida, ROE), `dim_companhia`, `dim_fundo_classe`, `fato_cota_diaria` e `fato_macro`. | I | 6.1 | 2 |
 | DAT-07 | Se um teste dbt ou uma checagem de domínio falhar (unicidade, não nulo, relacionamento, ativo = passivo + PL com tolerância de 0,5%, cota > 0, frescor), a promoção para o ouro deve ser bloqueada e a falha deve aparecer na DAG. | I | 6.1 | 2 |
@@ -161,7 +161,7 @@ Este documento transforma o design em **requisitos verificáveis**. Cada requisi
 
 | ID | Requisito | Verif. | Design | Fase |
 |---|---|---|---|---|
-| INF-01 | O compose deve ter os perfis `core` (api, redis, duckdb de amostra), `data` (airflow, minio, postgres), `obs` (prometheus, grafana, langfuse) e `full` (todos, mais neo4j). | I | 3 | 1 |
+| INF-01 | O compose deve ter os perfis `core` (api, redis, duckdb de amostra), `data` (airflow, S3 local com SeaweedFS, postgres; ver [ADR 0005](../../adr/0005-s3-local-seaweedfs.md)), `obs` (prometheus, grafana, langfuse) e `full` (todos, mais neo4j). | I | 3 | 1 |
 | INF-02 | `infra/terraform` deve publicar o perfil `core` na AWS com o menor custo, desligado ou escalado a zero por padrão, e `terraform plan` deve rodar no CI sem credenciais (validate e fmt). | I | 11 | 12 |
 | INF-03 | O README final deve trazer: o diagrama da arquitetura, como rodar em 2 minutos, os resultados por bloco com links, as limitações, os ADRs e o vídeo de demo. | R | 9 | 12 |
 

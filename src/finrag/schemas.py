@@ -58,3 +58,5 @@ class Answer(BaseModel):
     sources: list[Source] = []
     context: str = Field(default="", exclude=True, description="Contexto enviado ao LLM")
     usage: Usage = Usage()
+    # Versão do ouro e do índice que respondeu (DAT-08). Nula sem ouro.
+    data_version: str | None = None

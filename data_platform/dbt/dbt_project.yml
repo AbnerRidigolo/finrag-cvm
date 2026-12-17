@@ -1,0 +1,52 @@
+# Ouro do FinRAG: dbt-duckdb sobre a prata do contrato (DAT-06, DAT-07).
+# Rodar pelo Python (data_platform.gold.promocao.promover) ou, à mão:
+#   OURO_PATH=/tmp/x.duckdb dbt build --project-dir data_platform/dbt \
+#     --profiles-dir data_platform/dbt --target amostra --vars '{"prata_root": "<dir>"}'
+name: finrag_ouro
+version: "1.0.0"
+config-version: 2
+profile: finrag_ouro
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "logs"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Raiz da prata. O target data usa o bucket; promover() passa um diretório local no amostra.
+  prata_root: "s3://finrag-prata"
+  # Frescor máximo, em dias, do maior _data_ref de cada fonte (DAT-07).
+  frescor_dias: {cvm_companhias: 10, cvm_fundos: 5, bcb: 5}
+  # Data de referência do frescor no target amostra (a _data_ref das fixtures), para o teste
+  # não envelhecer. No target data vale a data do dia, salvo se frescor_ref for passado.
+  frescor_ref_amostra: "2025-12-31"
+  # Tolerância relativa da checagem ativo = passivo + PL (DAT-07).
+  tolerancia_balanco: 0.005
+
+models:
+  finrag_ouro:
+    staging:
+      +materialized: ephemeral
+    ouro:
+      +materialized: table
+      +schema: ouro
+
+seeds:
+  finrag_ouro:
+    +schema: referencia
+    mapa_contas:
+      +column_types:
+        indicador: varchar
+        plano: varchar
+        natureza: varchar
+        demonstracao: varchar
+        cd_conta: varchar
+        ds_conta_regex: varchar
+    universo_tickers:
+      +column_types: {cnpj: varchar, tickers: varchar}
+    universo_ficticio:
+      +column_types: {cnpj: varchar, tickers: varchar}

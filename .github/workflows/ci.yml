@@ -19,9 +19,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e ".[dev]"
-      - run: ruff check src tests
-      - run: ruff format --check src tests
+      # O extra data traz o dbt-duckdb: os testes marcados dbt rodam o dbt build de verdade sobre
+      # as fixtures do contrato, e o test_amostra confere que o ouro de amostra está em dia (DAT-10).
+      - run: pip install -e ".[dev,data]"
+      - run: ruff check src tests data_platform scripts
+      - run: ruff format --check src tests data_platform scripts
       - run: pytest --cov=finrag --cov-report=term-missing
       - name: Baseline v0.3 íntegra (NFR-04)
         run: python -m finrag.eval.baseline verify --version v0.3
@@ -32,6 +34,12 @@ jobs:
           python -m finrag.pipeline index data/sample/docs
           python -m finrag.eval.retrieval_eval data/eval/questions.jsonl
           python -m finrag.eval.challenge_eval data/eval/challenge_questions.jsonl --verify-abstention
+      - name: Gate de regressão offline (EVL-09)
+        run: python -m finrag.eval.gate check
+      - name: docs/results.md em dia (EVL-10)
+        run: |
+          python -m finrag.eval.report
+          git diff --exit-code docs/results.md
 
   secrets:
     runs-on: ubuntu-latest
@@ -57,6 +65,7 @@ jobs:
           docker compose --profile core config -q
           docker compose --profile obs config -q
           docker compose --profile full config -q
+          docker compose --profile data config -q
       - name: Sobe o perfil core sem .env e sem chave (NFR-01, INF-01)
         run: |
           test ! -e .env
