@@ -12,6 +12,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from finrag.ouro import conectar_ouro
+
 # Qualificado pelo catálogo: um arquivo chamado ouro.duckdb vira o catálogo "ouro" e deixaria
 # "ouro.meta_data_version" ambíguo entre o catálogo e o schema.
 QUERY = (
@@ -39,7 +41,7 @@ class DataVersionReader:
         import duckdb
 
         try:
-            con = duckdb.connect(str(self.ouro_path), read_only=True)
+            con = conectar_ouro(self.ouro_path)
         except duckdb.Error:
             return None
         try:

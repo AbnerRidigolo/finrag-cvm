@@ -23,6 +23,10 @@ dependencies = [
     "prometheus-client>=0.20",
     # Leitura do ouro e do data_version (DAT-08); o núcleo usa o DuckDB de amostra.
     "duckdb>=2.0",
+    # Text-to-SQL: validação da AST (CTX-03) e camada semântica em YAML (CTX-02).
+    # A versão maior do sqlglot fica presa porque os nomes dos nós da AST mudam entre elas.
+    "sqlglot>=30,<31",
+    "pyyaml>=6",
 ]
 
 [project.optional-dependencies]
@@ -32,7 +36,7 @@ rerank = ["sentence-transformers>=3.0"]
 graph = ["neo4j>=5.20"]
 pinecone = ["pinecone>=10.0.0"]
 all = ["finrag-cvm[openai,anthropic,rerank,graph,pinecone]"]
-dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.5", "pyyaml>=6"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.5"]
 # Plataforma de dados (Fase 2). O Airflow não entra aqui: roda só na imagem própria
 # (data_platform/airflow/Dockerfile), para não brigar com as dependências do núcleo.
 data = [
@@ -47,7 +51,7 @@ data = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-finrag = ["static/*.html"]
+finrag = ["static/*.html", "context/sql/*.yaml"]
 
 [tool.ruff]
 line-length = 100

@@ -38,6 +38,11 @@ class Source(BaseModel):
     excerpt: str
     score: float
     text: str = Field(default="", description="Texto completo do trecho (juiz e interface)")
+    # Tipo da fonte e, para linhas do text-to-SQL, de onde elas saíram (CTX-06).
+    kind: Literal["documento", "grafo", "sql", "cliente"] = "documento"
+    sql: str | None = None
+    tables: list[str] = []
+    filters: list[str] = []
 
 
 class Usage(BaseModel):
@@ -49,12 +54,32 @@ class Usage(BaseModel):
     llm_calls: int = 0
 
 
+class DiscardedRoute(BaseModel):
+    """Rota que o roteador pediu e o código descartou (AUT-04)."""
+
+    route: str
+    reason: Literal["persona", "indisponivel"]
+
+
+class Routing(BaseModel):
+    """O que o roteador pediu e o que de fato rodou (AUT-04, CTX-05)."""
+
+    requested: list[str] = []
+    used: list[str] = []
+    discarded: list[DiscardedRoute] = []
+    failed: list[str] = []
+
+
 class Answer(BaseModel):
     question: str
     answer: str
-    route: str
+    route: str = Field(description="Primeira rota usada; a lista completa está em routes")
+    routes: list[str] = []
+    routing: Routing = Routing()
     abstained: bool = False
-    abstention_reason: Literal["no_context", "missing_temporal_evidence"] | None = None
+    abstention_reason: (
+        Literal["no_context", "missing_temporal_evidence", "persona_scope"] | None
+    ) = None
     sources: list[Source] = []
     context: str = Field(default="", exclude=True, description="Contexto enviado ao LLM")
     usage: Usage = Usage()

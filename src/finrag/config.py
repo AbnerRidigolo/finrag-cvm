@@ -10,6 +10,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    # Ambiente e chaves da API (AUT-01). Em production, as chaves de demo são recusadas.
+    # finrag_api_keys: {"<sha256 da chave em hexadecimal>": {"persona": "analista", "id": "..."}}.
+    finrag_env: Literal["development", "production"] = "development"
+    finrag_api_keys: dict[str, dict[str, str]] = {}
+
     llm_provider: Literal["openai", "anthropic", "extractive"] = "extractive"
     llm_model: str = "gpt-4o-mini"
 
@@ -30,6 +35,9 @@ class Settings(BaseSettings):
     vector_store: Literal["chroma", "pinecone"] = "chroma"
     chroma_path: str = ".chroma"
     collection_name: str = "cvm_docs"
+    # Coleções da Fase 4 (CTX-01). A de companhias é indexada pela DAG do IPE.
+    collection_companhias: str = "cvm_releases"
+    collection_fundos_docs: str = "cvm_fundos_docs"
     pinecone_index: str = "finrag-cvm"
     pinecone_namespace: str = "cvm-docs"
     pinecone_cloud: str = "aws"
@@ -41,6 +49,13 @@ class Settings(BaseSettings):
     # DuckDB do ouro (DAT-06, DAT-08). O padrão é a amostra fictícia versionada (DAT-10), para o
     # perfil core subir sem a plataforma de dados; o perfil data aponta para o ouro promovido.
     ouro_path: str = "data/sample/ouro_amostra.duckdb"
+
+    # Text-to-SQL (CTX-04): tempo máximo por consulta e linhas que entram no contexto.
+    sql_timeout_s: float = 10
+    sql_max_linhas_contexto: int = 20
+
+    # Clientes sintéticos do assessor, gerados por seed (NFR-08, CTX-07).
+    clientes_path: str = "data/sample/clientes_sinteticos.json"
 
     chunk_max_chars: int = 1200
     chunk_overlap_chars: int = 150
