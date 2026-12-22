@@ -24,4 +24,6 @@ RUN python -c "import duckdb; duckdb.connect().install_extension('httpfs')"
 COPY --chown=airflow:root data_platform /opt/finrag/data_platform
 COPY --chown=airflow:root data/sample /opt/finrag/data/sample
 COPY --chown=airflow:root tests /opt/finrag/tests
+# Números da carga real (data/eval/results/dados.md), medidos aqui, onde estão o S3 e o ouro.
+COPY --chown=airflow:root scripts/medir_dados.py /opt/finrag/scripts/medir_dados.py
 WORKDIR /opt/finrag

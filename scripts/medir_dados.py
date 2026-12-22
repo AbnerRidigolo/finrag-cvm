@@ -2,7 +2,8 @@
 
 Roda dentro do contêiner do Airflow, que tem as credenciais do S3 e o ouro promovido:
 
-    docker compose --profile data exec -T airflow-scheduler \\
+    docker compose --profile data exec -T \\
+        -e GIT_COMMIT=$(git rev-parse --short HEAD) airflow-scheduler \\
         python scripts/medir_dados.py --duracoes '{"bcb_sgs": 10}' --picos '{"bcb_sgs": 300}' \\
             --ressalva "o que ficou de fora" --saida /tmp/dados
 

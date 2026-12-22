@@ -223,3 +223,10 @@ def test_duckdb_do_ouro_tem_teto_de_memoria():
     data = perfil["finrag_ouro"]["outputs"]["data"]
     assert "DUCKDB_MEMORY_LIMIT" in data["settings"]["memory_limit"]
     assert "'3GB'" in data["settings"]["memory_limit"]
+
+
+def test_imagem_do_airflow_traz_o_script_de_medicao():
+    """DAT-01 a DAT-08: os números da carga são medidos dentro do contêiner do Airflow, que tem
+    o S3 e o ouro. Na carga de 2026-12-16 o script não estava na imagem."""
+    dockerfile = (ROOT / "data_platform" / "airflow" / "Dockerfile").read_text(encoding="utf-8")
+    assert "scripts/medir_dados.py" in dockerfile
