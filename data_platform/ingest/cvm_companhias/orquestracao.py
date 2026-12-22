@@ -109,7 +109,15 @@ def ids_do_indice(vector_store=None) -> list[str]:
     """Documentos indexados em `cvm_releases`, ordenados. Entram no `data_version` do ouro:
     um release novo muda o que a API responde, mesmo sem linha nova no ouro (DAT-08)."""
     vector_store = vector_store if vector_store is not None else vector_store_releases()
-    return sorted({c.source for c in vector_store.all_chunks()})
+    return sorted(_fontes(vector_store))
+
+
+def _fontes(vector_store) -> set[str]:
+    """Documentos já indexados. Usa `sources()` quando o banco tem (só metadados, em páginas),
+    para não carregar os textos de dezenas de milhares de chunks."""
+    if hasattr(vector_store, "sources"):
+        return set(vector_store.sources())
+    return {c.source for c in vector_store.all_chunks()}
 
 
 def rodar_indexacao(
@@ -128,7 +136,7 @@ def rodar_indexacao(
     if not store.exists(BUCKET_PRATA, IPE_TEXTO.caminho()):
         return _registrar({"data_ref": data_ref.isoformat(), "chunks_novos": 0})
     vector_store = vector_store if vector_store is not None else vector_store_releases()
-    ja = {c.source for c in vector_store.all_chunks()}
+    ja = _fontes(vector_store)
     n = sum(
         indexar_documentos(textos, vector_store, ja)
         for textos in ler_textos_em_lotes(store, lote=lote)
