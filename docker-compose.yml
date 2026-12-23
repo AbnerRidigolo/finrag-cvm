@@ -83,9 +83,10 @@ services:
       interval: 5s
       retries: 30
 
-  # Os volumes do ouro e do Chroma são divididos com a api, que roda como root e deixa os
-  # arquivos de root. O Airflow roda como uid 50000 e não conseguiria escrever neles
-  # ("attempt to write a readonly database" na carga de 2026-12-16). Roda a cada subida.
+  # Os volumes do ouro e do Chroma são divididos com a api. Até 2026-12-22 ela rodava como
+  # root e deixava arquivos de root, que o Airflow (uid 50000) não conseguia escrever
+  # ("attempt to write a readonly database" na carga de 2026-12-16). Hoje a api também roda
+  # como 50000; este serviço fica para corrigir volumes criados antes disso.
   airflow-volumes:
     <<: *airflow
     user: "0:0"

@@ -230,3 +230,13 @@ def test_imagem_do_airflow_traz_o_script_de_medicao():
     o S3 e o ouro. Na carga de 2026-12-16 o script não estava na imagem."""
     dockerfile = (ROOT / "data_platform" / "airflow" / "Dockerfile").read_text(encoding="utf-8")
     assert "scripts/medir_dados.py" in dockerfile
+
+
+def test_api_roda_com_o_uid_do_airflow():
+    """DAT-09: a api e o Airflow dividem o volume do Chroma. Como root, a api deixava arquivos
+    novos de root depois do chown do airflow-volumes, e a próxima DAG falharia com "attempt to
+    write a readonly database". Com o mesmo uid (50000, grupo 0), a ordem de subida não importa.
+    """
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "USER 50000:0" in dockerfile
+    assert "chown -R 50000:0 /app" in dockerfile
