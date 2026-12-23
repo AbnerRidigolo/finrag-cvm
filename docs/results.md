@@ -4,7 +4,7 @@
 
 ## 1. Resumo e custo total
 
-- Resultados com envelope (EVL-11): 2.
+- Resultados com envelope (EVL-11): 4.
 - Resultados sem envelope, lidos como v0.3 (baseline congelada): 3.
 - Custo total registrado nos envelopes: US$ 0.0000.
 - Notas do juiz só aparecem como número depois da calibração (EVL-04).
@@ -69,13 +69,67 @@ Fonte: `data/eval/gates.json`. Métricas determinísticas, offline (corpus fict�
 
 ## 6. Plataforma de dados
 
-pendente: `data/eval/results/dados.json` ainda não existe (Fase 2).
+| Indicador | Valor |
+| :-- | --: |
+| `bronze.bcb.arquivos` | 5 |
+| `bronze.bcb.mb` | 0.4 |
+| `bronze.cvm_companhias.arquivos` | 25 |
+| `bronze.cvm_companhias.mb` | 350.7 |
+| `bronze.cvm_companhias_ipe_docs.arquivos` | 4624 |
+| `bronze.cvm_companhias_ipe_docs.mb` | 5001.1 |
+| `bronze.cvm_fundos.arquivos` | 26 |
+| `bronze.cvm_fundos.mb` | 291.4 |
+| `bronze.total.mb` | 5643.5 |
+| `duracao_s.bcb_sgs` | 16 |
+| `duracao_s.cvm_companhias_documentos` | 1592 |
+| `duracao_s.cvm_companhias_financeiro` | 148 |
+| `duracao_s.cvm_companhias_ipe` | 18 |
+| `duracao_s.cvm_fundos_cadastro` | 22 |
+| `duracao_s.cvm_fundos_inf_diario` | 67 |
+| `duracao_s.ouro` | 19 |
+| `frescor.bcb` | "2026-12-15" |
+| `frescor.cvm_companhias` | "2026-12-15" |
+| `frescor.cvm_fundos` | "2026-12-15" |
+| `ouro.dim_companhia` | 30 |
+| `ouro.dim_fundo_classe` | 82639 |
+| `ouro.fato_cota_diaria` | 12360036 |
+| `ouro.fato_demonstracao` | 676232 |
+| `ouro.fato_indicador_trimestral` | 930 |
+| `ouro.fato_macro` | 8994 |
+| `ouro.mb` | 604.8 |
+| `ouro.quarentena_cota_diaria` | 269 |
+| `ouro.versoes_gravadas` | 2 |
+| `pico_mib.bcb_sgs` | 2268 |
+| `pico_mib.cvm_companhias_documentos` | 3033 |
+| `pico_mib.cvm_companhias_financeiro` | 5279 |
+| `pico_mib.cvm_companhias_ipe` | 2371 |
+| `pico_mib.cvm_fundos_cadastro` | 2589 |
+| `pico_mib.cvm_fundos_inf_diario` | 4169 |
+| `pico_mib.ouro` | 4598 |
+| `prata.bcb.sgs` | 8994 |
+| `prata.cvm_companhias.companhia` | 30 |
+| `prata.cvm_companhias.demonstracao` | 1285981 |
+| `prata.cvm_companhias.documento` | 930 |
+| `prata.cvm_companhias.ipe` | 41001 |
+| `prata.cvm_companhias.ipe_texto` | 4622 |
+| `prata.cvm_fundos.cad_fi` | 46028 |
+| `prata.cvm_fundos.inf_diario` | 12360305 |
+| `prata.cvm_fundos.registro_classe` | 37194 |
+| `prata.cvm_fundos.registro_fundo` | 91530 |
+| `prata.cvm_fundos.registro_subclasse` | 12190 |
+| `quarentena.cvm_fundos.cad_fi` | 681 |
+| `quarentena.cvm_fundos.inf_diario` | 62273 |
+| `quarentena.cvm_fundos.registro_classe` | 4 |
+
+Fonte: `dados.json` · commit `3332725` · data_version `bc8fcc81a4ff3dd6`
 
 ## 7. Custo por avaliação
 
 | Avaliação | Arquivo | Custo (US$) | Teto (US$) | Parada | Commit | data_version | Data |
 | :-- | :-- | --: | --: | :-- | :-- | :-- | :-- |
 | challenge_eval | `abstencao_desafio.jsonl` | 0.0000 | — | completo | `31ce735` | `ad2024fe9fe28dcf` | 2026-12-16 |
+| medir_dados | `dados.json` | 0.0000 | — | completo | `3332725` | `bc8fcc81a4ff3dd6` | 2026-12-22 |
+| medir_dados | `dados.md` | 0.0000 | — | completo | `3332725` | `bc8fcc81a4ff3dd6` | 2026-12-22 |
 | retrieval_eval | `recuperacao_ficticia.md` | 0.0000 | — | completo | `31ce735` | `ad2024fe9fe28dcf` | 2026-12-16 |
 | v0.3 (baseline congelada) | `baselines/v0.3/answer_eval.jsonl` | 0.1353 | — | — | `5f7b614` | — | — |
 | v0.3 (baseline congelada) | `baselines/v0.3/judge_control.jsonl` | 0.1050 | — | — | `5f7b614` | — | — |

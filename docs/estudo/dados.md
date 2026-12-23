@@ -79,6 +79,11 @@ Os números da carga real estão em [`data/eval/results/dados.md`](../../data/ev
 - O EBITDA é aproximado pelo mapa de contas. Não é o EBITDA que a companhia divulga.
 - As durações medidas são de uma máquina local e dependem da rede e do limite de requisições da CVM.
 
+**O que a carga real ensinou** (cada item virou teste):
+- Um `collection.get()` sem limite no Chroma manda todos os ids numa consulta só ao SQLite, que recusa acima de ~32 mil variáveis. Com 95 mil chunks, a DAG do ouro caiu. Agora o `ChromaStore` lê em páginas, e o ouro pega os documentos indexados só pelos metadados.
+- O teste de frescor compara com a data do dia. Uma semana depois da carga, ele barrou fundos e BCB, e o ouro anterior seguiu servido. É o comportamento certo, mas significa que reprocessar uma `data_ref` antiga pede `frescor_ref` explícito.
+- Dos 4.622 PDFs do IPE, 991 não viram texto: 934 em formato não suportado e 57 sem texto extraível. Ficam registrados na prata com o status e fora do RAG.
+
 ## Perguntas de entrevista
 
 1. Por que três camadas, e não carregar direto no DuckDB?
