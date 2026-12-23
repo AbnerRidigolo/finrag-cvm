@@ -8,8 +8,9 @@ Roda dentro do contêiner do Airflow, que tem as credenciais do S3 e o ouro prom
             --ressalva "o que ficou de fora" --saida /tmp/dados
 
 Mede o tamanho do bronze por fonte, as linhas da prata e da quarentena por tabela (pelo rodapé
-do Parquet, sem carregar os dados), as linhas de cada tabela do ouro, o frescor por fonte e o
-`data_version`. Grava `dados.json` (lido pelo `make report`) e `dados.md`.
+do Parquet: o objeto é baixado, mas as colunas não são decodificadas), as linhas de cada
+tabela do ouro, o frescor por fonte e o `data_version`. Grava `dados.json` (lido pelo
+`make report`) e `dados.md`.
 
 As durações e os picos de memória (MiB, do `docker stats` do contêiner do scheduler) vêm de
 fora, medidos por quem roda as DAGs; as ressalvas viram uma seção no fim do `dados.md`.

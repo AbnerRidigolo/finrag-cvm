@@ -1,6 +1,6 @@
 # Guia de estudo · Dados
 
-Fase: 2 · Dados · Requisitos: DAT-01 a DAT-11, NFR-03, NFR-08, INF-01 · ADRs: [0005](../adr/0005-s3-local-seaweedfs.md), [0006](../adr/0006-contrato-da-prata.md), [0007](../adr/0007-promocao-atomica-e-data-version.md), [0008](../adr/0008-indicadores-por-mapa-de-contas.md), [0009](../adr/0009-recorte-do-ipe.md)
+Fase: 2 · Dados · Requisitos: DAT-01 a DAT-11, NFR-03, NFR-08, INF-01 · ADRs: [0005](../adr/0005-s3-local-seaweedfs.md), [0006](../adr/0006-contrato-da-prata.md), [0007](../adr/0007-promocao-atomica-e-data-version.md), [0008](../adr/0008-indicadores-por-mapa-de-contas.md), [0009](../adr/0009-recorte-do-ipe.md), [0011](../adr/0011-fundos-sem-classe-e-quarentena-de-cota.md)
 
 A Fase 2 troca os arquivos baixados à mão por uma plataforma de dados com três camadas. As DAGs do Airflow ingerem dados públicos da CVM e do BCB. Um contrato separa a ingestão da modelagem, e o dbt monta o ouro em DuckDB. A API passa a dizer de qual versão dos dados veio cada resposta.
 
@@ -46,8 +46,8 @@ Paráfrase de *Engenharia de IA* (Chip Huyen). Não é citação literal.
 
 **Ouro** (`data_platform/dbt/` e `data_platform/gold/`, DAT-06 a DAT-08):
 - staging, dimensões (`dim_companhia`, `dim_fundo_classe`) e fatos (`fato_demonstracao`, `fato_indicador_trimestral`, `fato_cota_diaria`, `fato_macro`);
-- testes do dbt de chave, relacionamento e domínio;
-- `promover` roda o `dbt build` num arquivo candidato e só o troca pelo ouro servido, com `os.replace`, se tudo passa ([ADR 0007](../adr/0007-promocao-atomica-e-data-version.md));
+- testes do dbt de chave, relacionamento e domínio; o relacionamento da cota com a dimensão tolera até 10 CNPJs desconhecidos, com aviso ([ADR 0011](../adr/0011-fundos-sem-classe-e-quarentena-de-cota.md));
+- `promover` roda o `dbt build` num arquivo candidato e só o troca pelo ouro servido, com `os.replace`, se nenhum teste falha (testes de severidade `warn` avisam e deixam promover) ([ADR 0007](../adr/0007-promocao-atomica-e-data-version.md));
 - `compute_data_version` é um hash do conteúdo, independente da ordem das linhas e da data; execução sem mudança não grava versão nova.
 
 **Indicadores trimestrais** (`fato_indicador_trimestral.sql`, [ADR 0008](../adr/0008-indicadores-por-mapa-de-contas.md)):
@@ -69,6 +69,7 @@ Paráfrase de *Engenharia de IA* (Chip Huyen). Não é citação literal.
 - **Indicadores por um mapa de contas versionado**, com EBITDA aproximado: [ADR 0008](../adr/0008-indicadores-por-mapa-de-contas.md).
 - **PDFs do IPE só desde 2024-01-01**, pelo volume e pelo limite de requisições da CVM: [ADR 0009](../adr/0009-recorte-do-ipe.md).
 - **DMPL fora da prata**: não alimenta nenhum indicador desta fase.
+- **Fundos sem classe na dimensão e quarentena de cota no ouro**, depois que a primeira carga real foi barrada por dois testes que refletiam a CVM, não um erro: 5.198 fundos cancelados antes da Resolução 175 aparecem no informe sem classe, e 56.879 cotas ≤ 0 eram fundos inativos ou com PL negativo. A dimensão passou a ter `origem`, a cota precisa ter sinal coerente com o PL e só as 269 linhas incoerentes vão para a quarentena: [ADR 0011](../adr/0011-fundos-sem-classe-e-quarentena-de-cota.md).
 
 ## Números
 
@@ -80,7 +81,7 @@ Os números da carga real estão em [`data/eval/results/dados.md`](../../data/ev
 - As durações medidas são de uma máquina local e dependem da rede e do limite de requisições da CVM.
 
 **O que a carga real ensinou** (cada item virou teste):
-- Um `collection.get()` sem limite no Chroma manda todos os ids numa consulta só ao SQLite, que recusa acima de ~32 mil variáveis. Com 95 mil chunks, a DAG do ouro caiu. Agora o `ChromaStore` lê em páginas, e o ouro pega os documentos indexados só pelos metadados.
+- Um `collection.get()` sem limite no Chroma manda todos os ids numa consulta só ao SQLite, e o SQLite da imagem recusou ("too many SQL variables"; o limite depende da versão do SQLite). Com 95 mil chunks, a DAG do ouro caiu. Agora o `ChromaStore` lê em páginas, e o ouro pega os documentos indexados só pelos metadados.
 - O teste de frescor compara com a data do dia. Uma semana depois da carga, ele barrou fundos e BCB, e o ouro anterior seguiu servido. É o comportamento certo, mas significa que reprocessar uma `data_ref` antiga pede `frescor_ref` explícito.
 - Dos 4.622 PDFs do IPE, 991 não viram texto: 934 em formato não suportado e 57 sem texto extraível. Ficam registrados na prata com o status e fora do RAG.
 
@@ -100,6 +101,9 @@ Os números da carga real estão em [`data/eval/results/dados.md`](../../data/ev
 
 5. Por que quarentena, e não simplesmente descartar a linha ruim?
    Porque descartar esconde o problema. Foi a quarentena que mostrou que as chaves do IPE e do registro de fundos estavam erradas diante dos dados reais.
+
+6. Um teste de qualidade barrou a carga real. Você afrouxou o teste?
+   Não: primeiro separei dado real estranho de dado incoerente. Cota zero com PL zero é fundo inativo, e cota negativa com PL negativo é fundo com patrimônio negativo; os dois são reais e ficam no fato. Cota positiva com PL negativo não fecha a conta e vai para a quarentena. O teste passou a medir coerência, não a suposição de que toda cota é positiva, e continua parando uma carga que perde o cadastro inteiro ([ADR 0011](../adr/0011-fundos-sem-classe-e-quarentena-de-cota.md)).
 
 ## Sessão de explicação
 
