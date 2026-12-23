@@ -61,6 +61,19 @@ def cmd_graph_load(csv_path: str) -> None:
     graph.close()
 
 
+def cmd_graph_load_registro(path: str) -> None:
+    """Carrega no Neo4j as classes do `registro_fundo_classe.zip` (DAT-11)."""
+    from finrag.factory import build_graph
+    from finrag.graph.registro import read_registro
+
+    s = get_settings()
+    s.graph_enabled = True
+    graph = build_graph(s)
+    records = read_registro(path)
+    print(f"{graph.load_registro(records)} classes carregadas no Neo4j")
+    graph.close()
+
+
 def main() -> None:
     # Logs do finrag (ex.: seções descartadas na indexação) em INFO; bibliotecas só em WARNING.
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
@@ -71,6 +84,7 @@ def main() -> None:
     sub.add_parser("index").add_argument("directory")
     sub.add_parser("ask").add_argument("question")
     sub.add_parser("graph-load").add_argument("csv_path")
+    sub.add_parser("graph-load-registro").add_argument("registro_path")
     dl = sub.add_parser("download-cadastro")
     dl.add_argument("output", nargs="?", default="data/raw/cad_fi.csv")
     args = parser.parse_args()
@@ -78,6 +92,7 @@ def main() -> None:
         "index": lambda: cmd_index(args.directory),
         "ask": lambda: cmd_ask(args.question),
         "graph-load": lambda: cmd_graph_load(args.csv_path),
+        "graph-load-registro": lambda: cmd_graph_load_registro(args.registro_path),
         "download-cadastro": lambda: cmd_download_cadastro(args.output),
     }
     commands[args.cmd]()

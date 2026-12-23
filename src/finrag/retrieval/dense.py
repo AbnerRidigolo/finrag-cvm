@@ -32,12 +32,27 @@ class ChromaStore:
                 ],
             )
 
-    def all_chunks(self) -> list[Chunk]:
-        data = self.collection.get(include=["documents", "metadatas"])
+    def _paginas(self, include: list[str], page_size: int):
+        # Um get() sem limite vira uma consulta com todos os ids, e o SQLite do Chroma recusa
+        # acima de ~32 mil variáveis. Em páginas, a coleção pode ter qualquer tamanho.
+        total = self.collection.count()
+        for offset in range(0, total, page_size):
+            yield self.collection.get(include=include, limit=page_size, offset=offset)
+
+    def all_chunks(self, page_size: int = 5000) -> list[Chunk]:
         return [
             Chunk(id=i, text=doc, **meta)
+            for data in self._paginas(["documents", "metadatas"], page_size)
             for i, doc, meta in zip(data["ids"], data["documents"], data["metadatas"], strict=True)
         ]
+
+    def sources(self, page_size: int = 5000) -> set[str]:
+        """Documentos de origem distintos, lendo só os metadados (sem os textos)."""
+        return {
+            meta["source"]
+            for data in self._paginas(["metadatas"], page_size)
+            for meta in data["metadatas"]
+        }
 
     def search(self, query: str, k: int) -> list[RetrievedChunk]:
         if self.collection.count() == 0:

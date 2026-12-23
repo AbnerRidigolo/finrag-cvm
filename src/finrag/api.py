@@ -3,7 +3,7 @@
 from importlib.resources import files
 from threading import Lock
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.responses import HTMLResponse
 from prometheus_client import make_asgi_app
 from pydantic import BaseModel, Field
@@ -50,8 +50,11 @@ def create_app(agent: FinRAGAgent | None = None) -> FastAPI:
         return {"status": "ok"}
 
     @app.post("/ask", response_model=Answer)
-    def ask(payload: Question) -> Answer:
-        return get_agent().ask(payload.question)
+    def ask(payload: Question, response: Response) -> Answer:
+        answer = get_agent().ask(payload.question)
+        if answer.data_version:
+            response.headers["X-Data-Version"] = answer.data_version
+        return answer
 
     return app
 

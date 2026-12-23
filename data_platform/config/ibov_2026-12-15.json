@@ -1,0 +1,703 @@
+{
+ "page": {
+  "pageNumber": 1,
+  "pageSize": 120,
+  "totalRecords": 76,
+  "totalPages": 1
+ },
+ "header": {
+  "date": "15/12/26",
+  "text": "Quantidade Teórica Total",
+  "part": "100,000",
+  "partAcum": "100,000",
+  "textReductor": "Redutor",
+  "reductor": "13.908.442,97483663",
+  "theoricalQty": "93.828.197.827"
+ },
+ "results": [
+  {
+   "segment": "Bens Indls / Máqs e Equips",
+   "cod": "WEGE3",
+   "asset": "WEG",
+   "type": "ON      NM",
+   "part": "3,043",
+   "partAcum": "3,043",
+   "theoricalQty": "1.460.506.056"
+  },
+  {
+   "segment": "Bens Indls / Mat Transporte",
+   "cod": "EMBJ3",
+   "asset": "EMBRAER",
+   "type": "ON      NM",
+   "part": "3,511",
+   "partAcum": "3,609",
+   "theoricalQty": "711.833.141"
+  },
+  {
+   "segment": "Bens Indls / Mat Transporte",
+   "cod": "POMO4",
+   "asset": "MARCOPOLO",
+   "type": "PN      N2",
+   "part": "0,098",
+   "partAcum": "3,609",
+   "theoricalQty": "728.945.103"
+  },
+  {
+   "segment": "Bens Indls/Transporte",
+   "cod": "MOTV3",
+   "asset": "MOTIVA SA",
+   "type": "ON      NM",
+   "part": "0,701",
+   "partAcum": "1,635",
+   "theoricalQty": "1.002.045.228"
+  },
+  {
+   "segment": "Bens Indls/Transporte",
+   "cod": "RAIL3",
+   "asset": "RUMO S.A.",
+   "type": "ON      NM",
+   "part": "0,934",
+   "partAcum": "1,635",
+   "theoricalQty": "1.406.822.230"
+  },
+  {
+   "segment": "Cons N  Básico / Alimentos Processados",
+   "cod": "MBRF3",
+   "asset": "MARFRIG",
+   "type": "ON      NM",
+   "part": "0,599",
+   "partAcum": "0,675",
+   "theoricalQty": "735.470.942"
+  },
+  {
+   "segment": "Cons N  Básico / Alimentos Processados",
+   "cod": "BEEF3",
+   "asset": "MINERVA",
+   "type": "ON      NM",
+   "part": "0,076",
+   "partAcum": "0,675",
+   "theoricalQty": "444.534.706"
+  },
+  {
+   "segment": "Cons N Cíclico / Bebidas",
+   "cod": "ABEV3",
+   "asset": "AMBEV S/A",
+   "type": "ON",
+   "part": "2,762",
+   "partAcum": "2,762",
+   "theoricalQty": "4.043.349.180"
+  },
+  {
+   "segment": "Cons N Cíclico / Comércio Distr.",
+   "cod": "ASAI3",
+   "asset": "ASSAI",
+   "type": "ON      NM",
+   "part": "0,582",
+   "partAcum": "0,582",
+   "theoricalQty": "1.335.651.252"
+  },
+  {
+   "segment": "Cons N Cíclico / Pr Pessoal Limp",
+   "cod": "NATU3",
+   "asset": "NATURA",
+   "type": "ON      NM",
+   "part": "0,149",
+   "partAcum": "0,149",
+   "theoricalQty": "837.026.185"
+  },
+  {
+   "segment": "Consumo Cíclico / Comércio",
+   "cod": "AZZA3",
+   "asset": "AZZAS 2154",
+   "type": "ON      NM",
+   "part": "0,080",
+   "partAcum": "0,667",
+   "theoricalQty": "130.746.665"
+  },
+  {
+   "segment": "Consumo Cíclico / Comércio",
+   "cod": "CEAB3",
+   "asset": "CEA MODAS",
+   "type": "ON      NM",
+   "part": "0,067",
+   "partAcum": "0,667",
+   "theoricalQty": "204.244.409"
+  },
+  {
+   "segment": "Consumo Cíclico / Comércio",
+   "cod": "LREN3",
+   "asset": "LOJAS RENNER",
+   "type": "ON      NM",
+   "part": "0,375",
+   "partAcum": "0,667",
+   "theoricalQty": "975.958.589"
+  },
+  {
+   "segment": "Consumo Cíclico / Comércio",
+   "cod": "MGLU3",
+   "asset": "MAGAZ LUIZA",
+   "type": "ON      NM",
+   "part": "0,145",
+   "partAcum": "0,667",
+   "theoricalQty": "389.237.948"
+  },
+  {
+   "segment": "Consumo Cíclico / Tecid Vest Calç",
+   "cod": "VIVA3",
+   "asset": "VIVARA S.A.",
+   "type": "ON      NM",
+   "part": "0,080",
+   "partAcum": "0,080",
+   "theoricalQty": "123.861.677"
+  },
+  {
+   "segment": "Consumo Cíclico/Constr Civil",
+   "cod": "CURY3",
+   "asset": "CURY S/A",
+   "type": "ON      NM",
+   "part": "0,175",
+   "partAcum": "0,684",
+   "theoricalQty": "160.988.231"
+  },
+  {
+   "segment": "Consumo Cíclico/Constr Civil",
+   "cod": "CYRE3",
+   "asset": "CYRELA REALT",
+   "type": "ON      NM",
+   "part": "0,225",
+   "partAcum": "0,684",
+   "theoricalQty": "256.078.095"
+  },
+  {
+   "segment": "Consumo Cíclico/Constr Civil",
+   "cod": "DIRR3",
+   "asset": "DIRECIONAL",
+   "type": "ON      NM",
+   "part": "0,124",
+   "partAcum": "0,684",
+   "theoricalQty": "326.739.860"
+  },
+  {
+   "segment": "Consumo Cíclico/Constr Civil",
+   "cod": "MRVE3",
+   "asset": "MRV",
+   "type": "ON      NM",
+   "part": "0,084",
+   "partAcum": "0,684",
+   "theoricalQty": "374.720.028"
+  },
+  {
+   "segment": "Consumo Cíclico/Constr Civil",
+   "cod": "TEND3",
+   "asset": "TENDA",
+   "type": "ON      NM",
+   "part": "0,076",
+   "partAcum": "0,684",
+   "theoricalQty": "118.671.153"
+  },
+  {
+   "segment": "Consumo Cíclico/Viagens e Lazer",
+   "cod": "SMFT3",
+   "asset": "SMART FIT",
+   "type": "ON      NM",
+   "part": "0,489",
+   "partAcum": "0,489",
+   "theoricalQty": "579.864.144"
+  },
+  {
+   "segment": "Diversos",
+   "cod": "COGN3",
+   "asset": "COGNA ON",
+   "type": "ON      NM",
+   "part": "0,150",
+   "partAcum": "1,530",
+   "theoricalQty": "1.918.999.490"
+  },
+  {
+   "segment": "Diversos",
+   "cod": "RENT3",
+   "asset": "LOCALIZA",
+   "type": "ON      NM",
+   "part": "1,206",
+   "partAcum": "1,530",
+   "theoricalQty": "976.910.862"
+  },
+  {
+   "segment": "Diversos",
+   "cod": "VAMO3",
+   "asset": "VAMOS",
+   "type": "ON      NM",
+   "part": "0,061",
+   "partAcum": "1,530",
+   "theoricalQty": "527.021.942"
+  },
+  {
+   "segment": "Diversos",
+   "cod": "YDUQ3",
+   "asset": "YDUQS PART",
+   "type": "ON      NM",
+   "part": "0,113",
+   "partAcum": "1,530",
+   "theoricalQty": "247.852.006"
+  },
+  {
+   "segment": "Financ e Outros / Explor Imóveis",
+   "cod": "ALOS3",
+   "asset": "ALLOS",
+   "type": "ON      NM",
+   "part": "0,562",
+   "partAcum": "1,169",
+   "theoricalQty": "478.975.645"
+  },
+  {
+   "segment": "Financ e Outros / Explor Imóveis",
+   "cod": "IGTI11",
+   "asset": "IGUATEMI S.A",
+   "type": "UNT     N1",
+   "part": "0,217",
+   "partAcum": "1,169",
+   "theoricalQty": "220.429.690"
+  },
+  {
+   "segment": "Financ e Outros / Explor Imóveis",
+   "cod": "MULT3",
+   "asset": "MULTIPLAN",
+   "type": "ON      N2",
+   "part": "0,390",
+   "partAcum": "1,169",
+   "theoricalQty": "322.143.505"
+  },
+  {
+   "segment": "Financ e Outros / Holdings Divers",
+   "cod": "ITSA4",
+   "asset": "ITAUSA",
+   "type": "PN      N1",
+   "part": "3,320",
+   "partAcum": "3,320",
+   "theoricalQty": "5.980.171.123"
+  },
+  {
+   "segment": "Financ e Outros / Interms Financs",
+   "cod": "BBDC3",
+   "asset": "BRADESCO",
+   "type": "ON      N1",
+   "part": "0,803",
+   "partAcum": "17,959",
+   "theoricalQty": "1.464.434.502"
+  },
+  {
+   "segment": "Financ e Outros / Interms Financs",
+   "cod": "BBDC4",
+   "asset": "BRADESCO",
+   "type": "PN      N1",
+   "part": "3,052",
+   "partAcum": "17,959",
+   "theoricalQty": "5.100.907.585"
+  },
+  {
+   "segment": "Financ e Outros / Interms Financs",
+   "cod": "BBAS3",
+   "asset": "BRASIL",
+   "type": "ON      NM",
+   "part": "1,883",
+   "partAcum": "17,959",
+   "theoricalQty": "2.842.760.965"
+  },
+  {
+   "segment": "Financ e Outros / Interms Financs",
+   "cod": "BPAC11",
+   "asset": "BTGP BANCO",
+   "type": "UNT     N2",
+   "part": "2,809",
+   "partAcum": "17,959",
+   "theoricalQty": "1.194.770.950"
+  },
+  {
+   "segment": "Financ e Outros / Interms Financs",
+   "cod": "ITUB4",
+   "asset": "ITAUUNIBANCO",
+   "type": "PN      N1",
+   "part": "8,997",
+   "partAcum": "17,959",
+   "theoricalQty": "5.337.898.685"
+  },
+  {
+   "segment": "Financ e Outros / Interms Financs",
+   "cod": "SANB11",
+   "asset": "SANTANDER BR",
+   "type": "UNT",
+   "part": "0,415",
+   "partAcum": "17,959",
+   "theoricalQty": "356.245.448"
+  },
+  {
+   "segment": "Financ e Outros / Previd  Seguros",
+   "cod": "BBSE3",
+   "asset": "BBSEGURIDADE",
+   "type": "ON      NM",
+   "part": "0,949",
+   "partAcum": "1,757",
+   "theoricalQty": "616.248.544"
+  },
+  {
+   "segment": "Financ e Outros / Previd  Seguros",
+   "cod": "CXSE3",
+   "asset": "CAIXA SEGURI",
+   "type": "ON      NM",
+   "part": "0,485",
+   "partAcum": "1,757",
+   "theoricalQty": "600.000.000"
+  },
+  {
+   "segment": "Financ e Outros / Previd  Seguros",
+   "cod": "PSSA3",
+   "asset": "PORTO SEGURO",
+   "type": "ON      NM",
+   "part": "0,323",
+   "partAcum": "1,757",
+   "theoricalQty": "178.825.403"
+  },
+  {
+   "segment": "Financeiro e Outros/Serviços Financeiros Diversos",
+   "cod": "B3SA3",
+   "asset": "B3",
+   "type": "ON      NM",
+   "part": "3,220",
+   "partAcum": "3,220",
+   "theoricalQty": "4.985.893.391"
+  },
+  {
+   "segment": "Mats Básicos / Madeira e Papel",
+   "cod": "KLBN11",
+   "asset": "KLABIN S/A",
+   "type": "UNT     N2",
+   "part": "0,479",
+   "partAcum": "1,809",
+   "theoricalQty": "786.869.850"
+  },
+  {
+   "segment": "Mats Básicos / Madeira e Papel",
+   "cod": "SUZB3",
+   "asset": "SUZANO S.A.",
+   "type": "ON  EJ  NM",
+   "part": "1,330",
+   "partAcum": "1,809",
+   "theoricalQty": "608.216.821"
+  },
+  {
+   "segment": "Mats Básicos / Mineração",
+   "cod": "BRAP4",
+   "asset": "BRADESPAR",
+   "type": "PN      N1",
+   "part": "0,166",
+   "partAcum": "9,498",
+   "theoricalQty": "250.886.751"
+  },
+  {
+   "segment": "Mats Básicos / Mineração",
+   "cod": "CMIN3",
+   "asset": "CSNMINERACAO",
+   "type": "ON      N2",
+   "part": "0,339",
+   "partAcum": "9,498",
+   "theoricalQty": "1.572.292.846"
+  },
+  {
+   "segment": "Mats Básicos / Mineração",
+   "cod": "VALE3",
+   "asset": "VALE",
+   "type": "ON      NM",
+   "part": "8,993",
+   "partAcum": "9,498",
+   "theoricalQty": "3.687.404.862"
+  },
+  {
+   "segment": "Mats Básicos / Sid Metalurgia",
+   "cod": "GGBR4",
+   "asset": "GERDAU",
+   "type": "PN      N1",
+   "part": "1,291",
+   "partAcum": "1,867",
+   "theoricalQty": "1.244.099.630"
+  },
+  {
+   "segment": "Mats Básicos / Sid Metalurgia",
+   "cod": "GOAU4",
+   "asset": "GERDAU MET",
+   "type": "PN      N1",
+   "part": "0,387",
+   "partAcum": "1,867",
+   "theoricalQty": "827.170.367"
+  },
+  {
+   "segment": "Mats Básicos / Sid Metalurgia",
+   "cod": "CSNA3",
+   "asset": "SID NACIONAL",
+   "type": "ON",
+   "part": "0,087",
+   "partAcum": "1,867",
+   "theoricalQty": "727.462.410"
+  },
+  {
+   "segment": "Mats Básicos / Sid Metalurgia",
+   "cod": "USIM5",
+   "asset": "USIMINAS",
+   "type": "PNA     N1",
+   "part": "0,102",
+   "partAcum": "1,867",
+   "theoricalQty": "518.248.757"
+  },
+  {
+   "segment": "Petróleo, Gás e Biocombustíveis",
+   "cod": "BRAV3",
+   "asset": "BRAVA",
+   "type": "ON      NM",
+   "part": "0,125",
+   "partAcum": "17,817",
+   "theoricalQty": "277.531.689"
+  },
+  {
+   "segment": "Petróleo, Gás e Biocombustíveis",
+   "cod": "CSAN3",
+   "asset": "COSAN",
+   "type": "ON      NM",
+   "part": "0,310",
+   "partAcum": "17,817",
+   "theoricalQty": "2.278.224.258"
+  },
+  {
+   "segment": "Petróleo, Gás e Biocombustíveis",
+   "cod": "PETR3",
+   "asset": "PETROBRAS",
+   "type": "ON  ED  N2",
+   "part": "4,787",
+   "partAcum": "17,817",
+   "theoricalQty": "2.441.951.100"
+  },
+  {
+   "segment": "Petróleo, Gás e Biocombustíveis",
+   "cod": "PETR4",
+   "asset": "PETROBRAS",
+   "type": "PN  ED  N2",
+   "part": "7,669",
+   "partAcum": "17,817",
+   "theoricalQty": "4.410.957.710"
+  },
+  {
+   "segment": "Petróleo, Gás e Biocombustíveis",
+   "cod": "PRIO3",
+   "asset": "PRIO",
+   "type": "ON      NM",
+   "part": "1,846",
+   "partAcum": "17,817",
+   "theoricalQty": "753.702.456"
+  },
+  {
+   "segment": "Petróleo, Gás e Biocombustíveis",
+   "cod": "UGPA3",
+   "asset": "ULTRAPAR",
+   "type": "ON      NM",
+   "part": "1,432",
+   "partAcum": "17,817",
+   "theoricalQty": "1.067.930.953"
+  },
+  {
+   "segment": "Petróleo, Gás e Biocombustíveis",
+   "cod": "VBBR3",
+   "asset": "VIBRA",
+   "type": "ON      NM",
+   "part": "1,648",
+   "partAcum": "17,817",
+   "theoricalQty": "1.194.079.963"
+  },
+  {
+   "segment": "Saúde/Comércio Distr.",
+   "cod": "HYPE3",
+   "asset": "HYPERA",
+   "type": "ON      NM",
+   "part": "0,294",
+   "partAcum": "1,199",
+   "theoricalQty": "296.007.718"
+  },
+  {
+   "segment": "Saúde/Comércio Distr.",
+   "cod": "RADL3",
+   "asset": "RAIADROGASIL",
+   "type": "ON  EJ  NM",
+   "part": "0,905",
+   "partAcum": "1,199",
+   "theoricalQty": "1.312.816.783"
+  },
+  {
+   "segment": "Saúde/SM Hosp An.Diag",
+   "cod": "FLRY3",
+   "asset": "FLEURY",
+   "type": "ON  EJ  NM",
+   "part": "0,423",
+   "partAcum": "2,104",
+   "theoricalQty": "445.241.785"
+  },
+  {
+   "segment": "Saúde/SM Hosp An.Diag",
+   "cod": "HAPV3",
+   "asset": "HAPVIDA",
+   "type": "ON      NM",
+   "part": "0,066",
+   "partAcum": "2,104",
+   "theoricalQty": "276.640.336"
+  },
+  {
+   "segment": "Saúde/SM Hosp An.Diag",
+   "cod": "RDOR3",
+   "asset": "REDE D OR",
+   "type": "ON      NM",
+   "part": "1,615",
+   "partAcum": "2,104",
+   "theoricalQty": "1.030.028.001"
+  },
+  {
+   "segment": "Tec.Informação/Programas Servs",
+   "cod": "TOTS3",
+   "asset": "TOTVS",
+   "type": "ON      NM",
+   "part": "0,716",
+   "partAcum": "0,716",
+   "theoricalQty": "515.889.217"
+  },
+  {
+   "segment": "Telecomunicação",
+   "cod": "VIVT3",
+   "asset": "TELEF BRASIL",
+   "type": "ON",
+   "part": "1,092",
+   "partAcum": "1,833",
+   "theoricalQty": "707.098.992"
+  },
+  {
+   "segment": "Telecomunicação",
+   "cod": "TIMS3",
+   "asset": "TIM",
+   "type": "ON      NM",
+   "part": "0,741",
+   "partAcum": "1,833",
+   "theoricalQty": "776.308.601"
+  },
+  {
+   "segment": "Utilidade Públ / Água Saneamento",
+   "cod": "CSMG3",
+   "asset": "COPASA",
+   "type": "ON      NM",
+   "part": "1,058",
+   "partAcum": "5,356",
+   "theoricalQty": "379.172.627"
+  },
+  {
+   "segment": "Utilidade Públ / Água Saneamento",
+   "cod": "SBSP3",
+   "asset": "SABESP",
+   "type": "ON      NM",
+   "part": "4,298",
+   "partAcum": "5,356",
+   "theoricalQty": "3.524.534.025"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "AURE3",
+   "asset": "AUREN",
+   "type": "ON      NM",
+   "part": "0,166",
+   "partAcum": "14,471",
+   "theoricalQty": "317.886.569"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "AXIA3",
+   "asset": "AXIA ENERGIA",
+   "type": "ON      NM",
+   "part": "4,763",
+   "partAcum": "14,471",
+   "theoricalQty": "2.278.697.967"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "CMIG4",
+   "asset": "CEMIG",
+   "type": "PN      N1",
+   "part": "0,887",
+   "partAcum": "14,471",
+   "theoricalQty": "1.823.593.065"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "CPLE3",
+   "asset": "COPEL",
+   "type": "ON      NM",
+   "part": "1,950",
+   "partAcum": "14,471",
+   "theoricalQty": "2.969.578.102"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "CPFE3",
+   "asset": "CPFL ENERGIA",
+   "type": "ON      NM",
+   "part": "0,347",
+   "partAcum": "14,471",
+   "theoricalQty": "187.732.538"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "ENGI11",
+   "asset": "ENERGISA",
+   "type": "UNT     N2",
+   "part": "0,777",
+   "partAcum": "14,471",
+   "theoricalQty": "358.085.210"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "ENEV3",
+   "asset": "ENEVA",
+   "type": "ON      NM",
+   "part": "2,292",
+   "partAcum": "14,471",
+   "theoricalQty": "1.916.508.073"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "EGIE3",
+   "asset": "ENGIE BRASIL",
+   "type": "ON      NM",
+   "part": "0,494",
+   "partAcum": "14,471",
+   "theoricalQty": "443.076.690"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "EQTL3",
+   "asset": "EQUATORIAL",
+   "type": "ON  EJ  NM",
+   "part": "1,904",
+   "partAcum": "14,471",
+   "theoricalQty": "1.245.905.097"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "ISAE4",
+   "asset": "ISA ENERGIA",
+   "type": "PN  EJ  N1",
+   "part": "0,520",
+   "partAcum": "14,471",
+   "theoricalQty": "460.013.216"
+  },
+  {
+   "segment": "Utilidade Públ / Energ Elétrica",
+   "cod": "TAEE11",
+   "asset": "TAESA",
+   "type": "UNT     N2",
+   "part": "0,371",
+   "partAcum": "14,471",
+   "theoricalQty": "218.568.234"
+  }
+ ]
+}

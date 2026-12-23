@@ -1,10 +1,141 @@
 # Perfis (INF-01, NFR-01). Requer Docker Compose 2.24 ou mais novo (env_file com required).
 #   core: api                                  docker compose --profile core up -d --build
 #   obs:  api, prometheus, grafana             docker compose --profile obs up -d --build
-#   full: api, prometheus, grafana, neo4j      docker compose --profile full up -d --build
+#   data: S3 local (SeaweedFS), Postgres e Airflow 3.4 (api-server, scheduler, dag-processor)
+#                                              docker compose --profile data up -d --build
+#   full: tudo acima, mais neo4j               docker compose --profile full up -d --build
 # Sem .env e sem chave de API, a api sobe no modo offline (LLM extrativo, embeddings por
 # hashing) e indexa o corpus de exemplo na primeira subida (scripts/entrypoint.sh).
+# O perfil data também sobe sem .env: as credenciais abaixo são de desenvolvimento local, com
+# as portas presas a 127.0.0.1, e o .env as sobrescreve (S3_*, AIRFLOW_*, POSTGRES_*).
+
+x-airflow: &airflow
+  build:
+    context: .
+    dockerfile: data_platform/airflow/Dockerfile
+  image: finrag-airflow:local
+  profiles: ["data", "full"]
+  env_file:
+    - path: .env
+      required: false
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-airflow}:${POSTGRES_PASSWORD:-airflow-dev}@postgres/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-finrag-dev-jwt-troque}
+    # Ambiente local de uma pessoa: sem tela de login. Não use assim fora da máquina local.
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    S3_ENDPOINT_URL: http://seaweedfs:8333
+    S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-finrag}
+    S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-finrag-dev-secret}
+    PRATA_ROOT: s3://finrag-prata
+    OURO_PATH: /opt/finrag/data/gold/finrag.duckdb
+    CHROMA_PATH: /opt/finrag/.chroma
+    EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hashing}
+    GRAPH_ENABLED: ${GRAPH_ENABLED:-false}
+    NEO4J_URI: bolt://neo4j:7687
+    GIT_COMMIT: ${GIT_COMMIT:-desconhecido}
+  volumes:
+    - ouro_data:/opt/finrag/data/gold
+    - chroma_data:/opt/finrag/.chroma
+  depends_on: &airflow-deps
+    postgres:
+      condition: service_healthy
+    seaweedfs:
+      condition: service_healthy
+    airflow-init:
+      condition: service_completed_successfully
+
 services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.58
+    profiles: ["data", "full"]
+    # Servidor S3 num contêiner só; cria os buckets do bronze e da prata na subida (DAT-04).
+    # Ver docs/adr/0005-s3-local-seaweedfs.md.
+    command: ["mini", "-dir=/data", "-bucket=finrag-bronze,finrag-prata", "-ip.bind=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-finrag}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-finrag-dev-secret}
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - s3_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      retries: 30
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["data", "full"]
+    # Só o banco de metadados do Airflow.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-airflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airflow-dev}
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-airflow}"]
+      interval: 5s
+      retries: 30
+
+  # Os volumes do ouro e do Chroma são divididos com a api. Até 2026-12-22 ela rodava como
+  # root e deixava arquivos de root, que o Airflow (uid 50000) não conseguia escrever
+  # ("attempt to write a readonly database" na carga de 2026-12-16). Hoje a api também roda
+  # como 50000; este serviço fica para corrigir volumes criados antes disso.
+  airflow-volumes:
+    <<: *airflow
+    user: "0:0"
+    entrypoint: []
+    command: ["chown", "-R", "50000:0", "/opt/finrag/.chroma", "/opt/finrag/data/gold"]
+    depends_on: {}
+
+  airflow-init:
+    <<: *airflow
+    command: ["bash", "-c", "airflow db migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-volumes:
+        condition: service_completed_successfully
+
+  airflow-api-server:
+    <<: *airflow
+    command: ["api-server"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      retries: 30
+      start_period: 30s
+
+  airflow-scheduler:
+    <<: *airflow
+    command: ["scheduler"]
+    # As tasks rodam aqui (LocalExecutor e `airflow dags test` via exec). Sem limite, a carga
+    # dos documentos do IPE derrubou o Docker inteiro em 2026-12-16; com ele, o kernel mata só
+    # a task. O dbt do ouro chegou a 5,7 GB e tem teto próprio no DuckDB (3 GB, profiles.yml).
+    mem_limit: ${AIRFLOW_SCHEDULER_MEM_LIMIT:-6g}
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      retries: 10
+      start_period: 30s
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: ["dag-processor"]
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      retries: 10
+      start_period: 30s
+
   neo4j:
     image: neo4j:5
     profiles: ["full"]
@@ -32,6 +163,9 @@ services:
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hashing}
       RERANKER: ${RERANKER:-none}
       GRAPH_ENABLED: ${GRAPH_ENABLED:-false}
+      # Ouro servido (DAT-08): a amostra versionada por padrão; com o perfil data, aponte para
+      # /app/data/gold/finrag.duckdb, que o Airflow promove no volume ouro_data.
+      OURO_PATH: ${OURO_PATH:-data/sample/ouro_amostra.duckdb}
       # Fixo: o .env.example aponta para localhost, que dentro do container não é o Neo4j.
       NEO4J_URI: bolt://neo4j:7687
     ports:
@@ -46,6 +180,7 @@ services:
       start_period: 10s
     volumes:
       - chroma_data:/app/.chroma
+      - ouro_data:/app/data/gold:ro
     depends_on:
       neo4j:
         condition: service_healthy
@@ -79,3 +214,6 @@ services:
 volumes:
   neo4j_data:
   chroma_data:
+  ouro_data:
+  s3_data:
+  postgres_data:

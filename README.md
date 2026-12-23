@@ -60,7 +60,8 @@ Na primeira subida, o container indexa o corpus de exemplo (`data/sample/docs`) 
 | :-- | :-- | :-- |
 | `core` | `api` | Perguntas e respostas offline, sem chave e sem `.env` |
 | `obs` | `api`, `prometheus`, `grafana` | Núcleo mais métricas e o dashboard de latência e custo |
-| `full` | `api`, `prometheus`, `grafana`, `neo4j` | Tudo, incluindo o grafo de fundos |
+| `data` | `seaweedfs`, `postgres`, `airflow-*` | Plataforma de dados: ingestão da CVM e do BCB, prata e ouro (Fase 2) |
+| `full` | tudo acima, mais `neo4j` | Tudo, incluindo o grafo de fundos |
 
 As portas ficam publicadas só em `127.0.0.1`. Um `.env` na raiz, se existir, sobrescreve os padrões offline (`LLM_PROVIDER`, `EMBEDDING_PROVIDER`, `RERANKER`, `GRAPH_ENABLED`) e entrega as chaves de API ao container.
 
@@ -179,6 +180,36 @@ curl -X POST localhost:8000/ask -H "Content-Type: application/json" \
 | Grafana (dashboard FinRAG já provisionado) | http://localhost:3000 |
 | Neo4j Browser | http://localhost:7474 |
 
+## Plataforma de dados (Fase 2)
+
+O perfil `data` traz os dados públicos da CVM e do BCB para três camadas, orquestradas por DAGs do Airflow 3.4:
+- **Bronze:** os arquivos como baixados, imutáveis, em `s3://finrag-bronze/<fonte>/<data_ref>/`.
+- **Prata:** Parquet tipado, validado contra o contrato de `data_platform/contracts/`.
+- **Ouro:** DuckDB montado pelo dbt (`data_platform/dbt/`), promovido só se todos os testes passam.
+
+O recorte está em `data_platform/config/universo.yaml`:
+- as 30 maiores emissoras da carteira do Ibovespa de 2026-12-15, com demonstrações e IPE desde 2019;
+- 24 meses de informe diário de fundos;
+- o registro de fundos e classes da Resolução 175;
+- 5 séries do SGS.
+
+```bash
+make data-up      # S3 local (SeaweedFS), Postgres e Airflow em http://127.0.0.1:8080
+make data-e2e     # roda as DAGs uma vez, na ordem, e promove o ouro
+```
+
+O S3 local é o SeaweedFS, e não o MinIO: as imagens do MinIO comunitário saíram do Docker Hub em 2026 ([ADR 0005](docs/adr/0005-s3-local-seaweedfs.md)).
+
+Sem o perfil `data`, a API lê um **ouro de amostra fictício** (`data/sample/ouro_amostra.duckdb`, 3 MB), gerado por `make sample-gold` com o mesmo schema. Cada resposta traz o `data_version` do ouro que a respondeu, no campo `data_version` e no cabeçalho `X-Data-Version`.
+
+Decisões e ressalvas:
+- **Contrato da prata** entre a ingestão e o dbt, com quarentena para chave duplicada divergente: [ADR 0006](docs/adr/0006-contrato-da-prata.md).
+- **Promoção atômica e `data_version`** por hash do conteúdo: [ADR 0007](docs/adr/0007-promocao-atomica-e-data-version.md).
+- **Indicadores por mapa de contas**, com EBITDA aproximado e bancos tratados à parte: [ADR 0008](docs/adr/0008-indicadores-por-mapa-de-contas.md).
+- **PDFs do IPE só desde 2024:** [ADR 0009](docs/adr/0009-recorte-do-ipe.md).
+
+Os números da carga estão em [`data/eval/results/dados.md`](data/eval/results/dados.md).
+
 ## Dados reais da CVM
 
 O repositório traz um **corpus de exemplo fictício** em `data/sample/`, usado nos testes e no CI. Para avaliar com dados reais:
@@ -216,9 +247,15 @@ O repositório traz um **corpus de exemplo fictício** em `data/sample/`, usado 
 
 Os mesmos passos estão no `Makefile`: `index-real`, `dataset`, `eval-real`, `eval-answers` e `judge-control`.
 
-Para o grafo de fundos, `python -m finrag.pipeline download-cadastro` baixa o `cad_fi.csv` do [Portal de Dados Abertos da CVM](https://dados.cvm.gov.br/dataset/fi-cad) e `python -m finrag.pipeline graph-load data/raw/cad_fi.csv` carrega no Neo4j. Atenção: esse arquivo cobre os fundos **não adaptados** à Resolução CVM 175; os adaptados estão em `registro_fundo_classe.zip`, ainda não suportado (ver próximos passos).
+Para o grafo de fundos, `python -m finrag.pipeline download-cadastro` baixa o `cad_fi.csv` do [Portal de Dados Abertos da CVM](https://dados.cvm.gov.br/dataset/fi-cad) e `python -m finrag.pipeline graph-load data/raw/cad_fi.csv` carrega no Neo4j. Esse arquivo cobre os fundos **não adaptados** à Resolução CVM 175. Os adaptados vêm do `registro_fundo_classe.zip`, carregado por `python -m finrag.pipeline graph-load-registro <zip>` (ou `make graph-load-registro`), com as classes ligadas ao fundo. Gestor pessoa física não entra no grafo. Um volume do Neo4j carregado pelo `graph-load` da v0.3 pode guardar gestores pessoa física de antes dessa regra (NFR-08): apague-o com `docker compose --profile full down -v` antes de recarregar.
 
 ## Resultados
+
+O relatório consolidado, gerado por `make report`, está em [`docs/results.md`](docs/results.md). Ele compara tudo com a baseline v0.3 congelada, mostra o custo de cada avaliação e marca o que está pendente:
+- **Notas do juiz:** só viram número depois da calibração com 100 rótulos escritos à mão ([ADR 0010](docs/adr/0010-juiz-de-outro-provedor-e-calibracao.md)).
+- **Conjunto difícil:** também escrito à mão; ainda vazio.
+
+O CI roda um gate de regressão offline com métricas determinísticas (`make gate`).
 
 O benchmark publicado usa **1.578 trechos de 16 documentos reais** e **43 perguntas sintéticas revisadas à mão**. Em relação ao RRF, o cross-encoder em CPU elevou o **MRR@5 de 0,77 para 0,87** (diferença pareada de +0,10, IC de 95% de +0,01 a +0,19) e o **p50 de 320 ms para 2.164 ms**. A diferença de Hit@1 entre RRF e busca densa foi **+0,02** (IC de −0,09 a +0,16).
 
@@ -355,7 +392,15 @@ src/finrag/
 ├── metrics.py     métricas Prometheus e custo por pergunta
 ├── api.py         FastAPI (/ask e a interface em /)
 ├── static/        index.html da interface (HTML, CSS e JS num arquivo só)
-└── pipeline.py    CLI: index, ask, download-cadastro, graph-load
+└── pipeline.py    CLI: index, ask, download-cadastro, graph-load, graph-load-registro
+data_platform/
+├── contracts/     contrato da prata (um YAML por fonte)
+├── config/        universo.yaml (recorte) e sgs_series.yaml
+├── common/        contrato, S3 e disco, bronze imutável, prata determinística, HTTP
+├── ingest/        cvm_companhias, cvm_fundos, bcb
+├── dbt/           modelos e testes do ouro
+├── gold/          fixtures fictícias, promoção atômica, data_version, amostra
+└── airflow/       DAGs e a imagem do Airflow
 monitoring/        Prometheus e dashboard do Grafana provisionado
 data/doc_titles.json          título e assunto de cada documento
 data/eval/cvm_questions.jsonl dataset revisado (43 perguntas) e excluded_chunks.txt
@@ -369,8 +414,9 @@ data/eval/results/            resultados publicados das avaliações
 - [x] Adaptador para Pinecone como alternativa ao Chroma
 - [x] Métricas de latência e custo por pergunta no Prometheus, com dashboard no Grafana
 - [x] Publicar os resultados sobre documentos reais da CVM
-- [ ] Suporte ao `registro_fundo_classe.zip` (fundos adaptados à Resolução CVM 175) no grafo
-- [ ] Calibrar o juiz comparando suas notas com uma amostra avaliada à mão (o controle negativo testa só erros introduzidos de propósito)
+- [x] Suporte ao `registro_fundo_classe.zip` (fundos adaptados à Resolução CVM 175) no grafo
+- [x] Plataforma de dados: bronze, prata contratada e ouro em DuckDB, com Airflow e dbt
+- [ ] Calibrar o juiz comparando suas notas com uma amostra avaliada à mão: o script e o kappa estão prontos e faltam os 100 rótulos (EVL-04)
 - [ ] Avaliar com perguntas mais difíceis ou reais, que tirem a fidelidade do teto
 - [ ] Alerta no Prometheus para p95 de latência e custo por pergunta acima de um limite
 - [ ] Remover na normalização os 71 marcadores de lista U+F0B7 (fonte Symbol, área de uso privado) que a extração dos PDFs da Resolução 175 deixa no texto. Exige reindexar e muda os `chunk_id`, então o dataset precisa ser remapeado junto.

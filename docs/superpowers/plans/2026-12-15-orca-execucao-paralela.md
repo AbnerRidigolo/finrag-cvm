@@ -45,6 +45,8 @@ Integrador: aplica os alvos do `Makefile`, o `pyyaml` no `pyproject.toml`, o `do
 
 A preparação da Fase 9 (montar o corpus de treino separado, FT-01 e FT-02) pode entrar como quinta faixa se houver folga.
 
+**Plano detalhado da onda 2:** [`2026-12-15-onda-2-faixas.md`](2026-12-15-onda-2-faixas.md). Ele traz os arquivos de cada faixa, os arquivos do integrador e a ordem de execução. As faixas rodam no máximo 3 ao mesmo tempo, por causa do limite de uso, e a `fase-2/cvm-fundos-macro` entra quando a primeira das outras termina.
+
 O integrador escreve primeiro, sozinho, o **contrato da prata**: os schemas Parquet em `data_platform/contracts/`. Isso permite que as faixas de ingestão e de dbt andem juntas, com o dbt testando sobre fixtures que seguem o contrato.
 
 ### Onda 3 · Fase 4 (contexto)

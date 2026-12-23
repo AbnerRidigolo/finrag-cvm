@@ -25,7 +25,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from finrag.agent import FinRAGAgent
-from finrag.config import get_settings, load_api_keys
+from finrag.config import Settings, get_settings, load_api_keys
+from finrag.eval.resultado import coletar_meta, gravar_jsonl, ler_jsonl, modelos_de
 from finrag.eval.retrieval_eval import load_dataset
 from finrag.factory import build_agent
 from finrag.llm import LLM, Completion, build_judge, strip_code_fence
@@ -79,9 +80,11 @@ def _is_transient_400(error: Exception) -> bool:
     return getattr(error, "status_code", None) == 400 and TRANSIENT_400 in str(error)
 
 
-def _complete_judge(judge: LLM, prompt: str, sleep: Callable[[float], None]) -> Completion:
+def _complete_judge(
+    judge: LLM, prompt: str, sleep: Callable[[float], None], system: str = JUDGE_SYSTEM
+) -> Completion:
     try:
-        return judge.complete(JUDGE_SYSTEM, prompt)
+        return judge.complete(system, prompt)
     except Exception as error:
         if not _is_api_error(error):
             raise
@@ -90,7 +93,7 @@ def _complete_judge(judge: LLM, prompt: str, sleep: Callable[[float], None]) -> 
         logger.warning("Juiz: 400 genérico; nova tentativa em %s s", RETRY_DELAY_S)
     sleep(RETRY_DELAY_S)
     try:
-        return judge.complete(JUDGE_SYSTEM, prompt)
+        return judge.complete(system, prompt)
     except Exception as error:
         if not _is_api_error(error):
             raise
@@ -152,6 +155,31 @@ def _save_failed_request(failed_dir: Path | None, question: str, error: JudgeErr
     }
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     logger.error("Prompt da chamada que falhou salvo em %s", path)
+
+
+MODELOS_GRATUITOS = {"extractive"}
+
+
+def modelos_sem_preco(modelos, prices: dict[str, list[float]]) -> list[str]:
+    """Modelos pagos sem preço em LLM_PRICES, na ordem dada e sem repetir."""
+    vistos: list[str] = []
+    for m in modelos:
+        if m and m not in MODELOS_GRATUITOS and m not in prices and m not in vistos:
+            vistos.append(m)
+    return vistos
+
+
+def recusar_teto_sem_preco(max_cost: float | None, modelos, prices) -> bool:
+    """True (e uma mensagem) se há teto e algum modelo pago não tem preço. Sem preço o custo
+    contaria zero e o teto nunca pararia (NFR-03): melhor não começar."""
+    faltam = modelos_sem_preco(modelos, prices)
+    if max_cost is None or not faltam:
+        return False
+    print(
+        f"Erro: --max-cost {max_cost} exige preço em LLM_PRICES para {', '.join(faltam)}; "
+        "sem ele o custo contaria zero e o teto não protegeria nada."
+    )
+    return True
 
 
 class CostBudget:
@@ -245,11 +273,11 @@ def run(
 
 
 def load_results(path: Path) -> list[dict]:
-    """Resultados já gravados, sem as linhas em que o juiz falhou (essas são refeitas)."""
+    """Resultados já gravados, sem as linhas em que o juiz falhou (essas são refeitas).
+    Aceita o arquivo com ou sem o envelope (`_meta` na primeira linha)."""
     if not path.exists():
         return []
-    lines = path.read_text(encoding="utf-8").splitlines()
-    rows = [json.loads(line) for line in lines if line.strip()]
+    _, rows = ler_jsonl(path)
     return [r for r in rows if not r.get("erro_juiz")]
 
 
@@ -335,9 +363,8 @@ def summarize(results: list[dict]) -> dict:
     }
 
 
-def main() -> None:
-    load_api_keys()
-    parser = argparse.ArgumentParser()
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m finrag.eval.answer_eval")
     parser.add_argument("dataset")
     parser.add_argument("-n", type=int, default=0, help="Limita o número de perguntas")
     parser.add_argument("--output", default="data/eval/results/answer_eval.jsonl")
@@ -347,13 +374,32 @@ def main() -> None:
     parser.add_argument(
         "--max-cost", type=float, default=None, help="Teto em US$ (agente + juiz + rejulgamento)"
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--allow-same-provider",
+        action="store_true",
+        help="Aceita juiz do mesmo provedor do gerador (EVL-05); fica registrado no resultado",
+    )
+    return parser
 
-    s = get_settings()
+
+def executar(
+    args: argparse.Namespace,
+    s: Settings,
+    agent: FinRAGAgent | None = None,
+    judge: LLM | None = None,
+) -> int:
+    """Roda a avaliação e grava o resultado com o envelope (EVL-11). `agent` e `judge` são
+    injetáveis para os testes; sem eles, vêm da configuração."""
     dataset = load_dataset(args.dataset)
     if args.n:
         dataset = dataset[: args.n]
-    judge_llm = build_judge(s)
+    judge_llm = judge or build_judge(s, allow_same_provider=args.allow_same_provider)
+    # O agente injetado nos testes manda; sem ele, o gerador da configuração.
+    gerador = agent.llm.model if agent is not None else s.llm_model
+    if agent is None and s.llm_provider == "extractive":
+        gerador = "extractive"
+    if recusar_teto_sem_preco(args.max_cost, (gerador, judge_llm.model), s.llm_prices):
+        return 2
     for model in (s.llm_model, judge_llm.model):
         if model not in s.llm_prices:
             print(f"Aviso: {model} sem preço em LLM_PRICES; o custo dele sairá como zero.")
@@ -370,7 +416,9 @@ def main() -> None:
     )
     if previous:
         print(f"Retomando: {len(previous)} perguntas já avaliadas, {len(todo)} a fazer.")
-    with open(output, "w", encoding="utf-8") as f:
+    # Gravação incremental, sem envelope, para não perder o que já foi pago se o processo
+    # cair; no fim o arquivo é regravado com o meta na primeira linha.
+    with open(output, "w", encoding="utf-8", newline="\n") as f:
 
         def write(row: dict) -> None:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -379,7 +427,7 @@ def main() -> None:
         for row in previous:
             write(row)
         new = run(
-            build_agent(s),
+            agent or build_agent(s),
             judge_llm,
             todo,
             s.llm_prices,
@@ -398,8 +446,19 @@ def main() -> None:
     summary["perguntas_pedidas"] = len(dataset)
     summary["interrompido_por"] = budget.stop_reason
     summary["falhas_do_juiz"] = sum(bool(r.get("erro_juiz")) for r in results)
-    judge = f"{s.judge_provider or s.llm_provider}/{s.judge_model or s.llm_model}"
-    print(f"Gerador: {s.llm_provider}/{s.llm_model} | Juiz: {judge}")
+    juiz = f"{judge_llm.name}:{judge_llm.model}"
+    meta = coletar_meta(
+        "answer_eval",
+        s,
+        budget.spent,
+        modelos=modelos_de(s, juiz=juiz),
+        max_cost_usd=args.max_cost,
+        parada=budget.stop_reason or "completo",
+        allow_same_provider=args.allow_same_provider,
+        config={"dataset": str(args.dataset), "n": len(dataset), "rejudge": args.rejudge},
+    )
+    gravar_jsonl(output, meta, results)
+    print(f"Gerador: {meta.modelos['gerador']} | Juiz: {juiz}")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     worst = sorted(
         (r for r in results if r["fidelidade"] is not None), key=lambda r: r["fidelidade"]
@@ -409,7 +468,14 @@ def main() -> None:
         for r in worst[:3]:
             print(f"- [{r['fidelidade']}] {r['question']}\n  {r['justificativa']}")
     print(f"\nDetalhes por pergunta em {args.output}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    load_api_keys()
+    args = build_parser().parse_args(argv)
+    return executar(args, get_settings())
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

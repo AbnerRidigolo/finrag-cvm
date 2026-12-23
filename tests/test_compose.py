@@ -25,6 +25,54 @@ def test_perfis_dos_servicos():
     assert perfis["neo4j"] == {"full"}
 
 
+DADOS = {
+    "airflow-volumes",
+    "seaweedfs",
+    "postgres",
+    "airflow-init",
+    "airflow-api-server",
+    "airflow-scheduler",
+    "airflow-dag-processor",
+}
+
+
+def test_perfil_data_tem_s3_postgres_e_airflow_e_o_full_contem_o_data():
+    """INF-01, DAT-04: o perfil data traz a plataforma; o full é tudo, incluindo ela."""
+    for nome in DADOS:
+        perfis = set(COMPOSE["services"][nome].get("profiles", []))
+        assert perfis == {"data", "full"}, nome
+
+
+def test_volumes_compartilhados_sao_do_usuario_do_airflow():
+    """DAT-09: a api grava o Chroma como root; o Airflow (uid 50000) precisa escrever nele.
+
+    Achado na carga real de 2026-12-16: o índice criado pela api deixou o chroma.sqlite3 de
+    root, e a DAG do ouro falhou com "attempt to write a readonly database".
+    """
+    s = COMPOSE["services"]
+    vol = s["airflow-volumes"]
+    assert str(vol["user"]) == "0:0"
+    comando = " ".join(vol["command"])
+    for caminho in ("/opt/finrag/.chroma", "/opt/finrag/data/gold"):
+        assert caminho in comando
+    assert "50000" in comando
+    assert s["airflow-init"]["depends_on"]["airflow-volumes"] == {
+        "condition": "service_completed_successfully"
+    }
+
+
+def test_core_nao_depende_de_nada_do_perfil_data():
+    """NFR-01: o core sobe sozinho; a API lê o ouro de amostra se o volume do ouro não existe."""
+    api = COMPOSE["services"]["api"]
+    obrigatorios = {
+        nome
+        for nome, d in (api.get("depends_on") or {}).items()
+        if not isinstance(d, dict) or d.get("required", True)
+    }
+    assert not obrigatorios & DADOS
+    assert "ouro_amostra" in str(api["environment"]["OURO_PATH"])
+
+
 def test_api_nao_exige_env():
     assert COMPOSE["services"]["api"]["env_file"] == [{"path": ".env", "required": False}]
 
@@ -155,3 +203,40 @@ def test_entrypoint_falha_sem_marcador_quando_a_indexacao_quebra(tmp_path):
     chamadas = _roda_entrypoint(tmp_path, chroma, {"FALHA_INDEX": "1"}, check=False)
     assert chamadas == [INDEX]  # não sobe a API sobre um índice quebrado
     assert not (chroma / MARCADOR).exists()
+
+
+def test_scheduler_tem_limite_de_memoria():
+    """DAT-09: a carga dos documentos derrubou o Docker inteiro por falta de memória.
+
+    As tasks rodam no contêiner do scheduler (LocalExecutor e `airflow dags test` via exec);
+    com o limite, o kernel mata a task e o resto do Docker segue de pé. O dbt do ouro tem
+    teto próprio no DuckDB (profiles.yml), abaixo deste.
+    """
+    limite = str(COMPOSE["services"]["airflow-scheduler"]["mem_limit"])
+    assert limite == "${AIRFLOW_SCHEDULER_MEM_LIMIT:-6g}"
+
+
+def test_duckdb_do_ouro_tem_teto_de_memoria():
+    perfil = yaml.safe_load(
+        (ROOT / "data_platform" / "dbt" / "profiles.yml").read_text(encoding="utf-8")
+    )
+    data = perfil["finrag_ouro"]["outputs"]["data"]
+    assert "DUCKDB_MEMORY_LIMIT" in data["settings"]["memory_limit"]
+    assert "'3GB'" in data["settings"]["memory_limit"]
+
+
+def test_imagem_do_airflow_traz_o_script_de_medicao():
+    """DAT-01 a DAT-08: os números da carga são medidos dentro do contêiner do Airflow, que tem
+    o S3 e o ouro. Na carga de 2026-12-16 o script não estava na imagem."""
+    dockerfile = (ROOT / "data_platform" / "airflow" / "Dockerfile").read_text(encoding="utf-8")
+    assert "scripts/medir_dados.py" in dockerfile
+
+
+def test_api_roda_com_o_uid_do_airflow():
+    """DAT-09: a api e o Airflow dividem o volume do Chroma. Como root, a api deixava arquivos
+    novos de root depois do chown do airflow-volumes, e a próxima DAG falharia com "attempt to
+    write a readonly database". Com o mesmo uid (50000, grupo 0), a ordem de subida não importa.
+    """
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "USER 50000:0" in dockerfile
+    assert "chown -R 50000:0 /app" in dockerfile
