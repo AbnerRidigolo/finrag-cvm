@@ -121,15 +121,15 @@ Fonte: `data/eval/gates.json`. Métricas determinísticas, offline (corpus fict�
 | `quarentena.cvm_fundos.inf_diario` | 62273 |
 | `quarentena.cvm_fundos.registro_classe` | 4 |
 
-Fonte: `dados.json` · commit `3332725` · data_version `bc8fcc81a4ff3dd6`
+Fonte: `dados.json` · commit `2129415` · data_version `bc8fcc81a4ff3dd6`
 
 ## 7. Custo por avaliação
 
 | Avaliação | Arquivo | Custo (US$) | Teto (US$) | Parada | Commit | data_version | Data |
 | :-- | :-- | --: | --: | :-- | :-- | :-- | :-- |
 | challenge_eval | `abstencao_desafio.jsonl` | 0.0000 | — | completo | `31ce735` | `ad2024fe9fe28dcf` | 2026-12-16 |
-| medir_dados | `dados.json` | 0.0000 | — | completo | `3332725` | `bc8fcc81a4ff3dd6` | 2026-12-22 |
-| medir_dados | `dados.md` | 0.0000 | — | completo | `3332725` | `bc8fcc81a4ff3dd6` | 2026-12-22 |
+| medir_dados | `dados.json` | 0.0000 | — | completo | `2129415` | `bc8fcc81a4ff3dd6` | 2026-12-23 |
+| medir_dados | `dados.md` | 0.0000 | — | completo | `2129415` | `bc8fcc81a4ff3dd6` | 2026-12-23 |
 | retrieval_eval | `recuperacao_ficticia.md` | 0.0000 | — | completo | `31ce735` | `ad2024fe9fe28dcf` | 2026-12-16 |
 | v0.3 (baseline congelada) | `baselines/v0.3/answer_eval.jsonl` | 0.1353 | — | — | `5f7b614` | — | — |
 | v0.3 (baseline congelada) | `baselines/v0.3/judge_control.jsonl` | 0.1050 | — | — | `5f7b614` | — | — |

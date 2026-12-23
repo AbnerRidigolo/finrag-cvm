@@ -1,13 +1,13 @@
 {
   "meta": {
-    "commit": "3332725",
+    "commit": "2129415",
     "data_version": "bc8fcc81a4ff3dd6",
     "modelos": {},
     "custo_usd": 0.0,
     "max_cost_usd": null,
     "parada": "completo",
     "allow_same_provider": false,
-    "criado_em": "2026-12-22T23:54:31.407663Z",
+    "criado_em": "2026-12-23T00:50:41.119373Z",
     "script": "medir_dados",
     "config": {
       "data_ref": "2026-12-15"
